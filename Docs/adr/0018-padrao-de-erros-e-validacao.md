@@ -14,7 +14,7 @@ O Flashcard herda o padrão de erros do Vault (ADR 0010, ADR 0008 e o guia da Fo
 - `ApiException` recebe a mensagem do `ErrorDetails` em **qualquer** status; se o corpo não for reconhecível, a mensagem é técnica (baseada no status).
 - A Presentation do Vault valida localmente (DataAnnotations e `ModelState`), mostra mensagem amigável fixa na maioria das falhas e a `ApiException.Message` em alguns 422. Não desserializa erros por campo. Existe `/Error` genérica e não existem páginas por status.
 - O `ApiUnauthorizedExceptionHandler` (Foundation, `AspNetCore.Web`) trata o 401 no pipeline HTTP.
-- O Vault usa `AddExceptionHandlers()` do pacote `Lumia.Foundation.AspNetCore` (legado), e o guia recomenda `AspNetCore.Api` para projetos novos. A equivalência de comportamento entre os dois é conferida na criação do esqueleto.
+- O Vault e o Flashcard usam `AddExceptionHandlers()` do pacote `Lumia.Foundation.AspNetCore.Api`; a equivalência com o pacote legado deixa de ser pendência.
 
 O Flashcard acrescenta o que o Vault não tinha: limites configuráveis (ADRs 0015 e 0016), regras do Domain com mensagem ao usuário, violações de constraint do banco com probabilidade real e ilhas interativas (ADR 0007).
 

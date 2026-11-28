@@ -1,0 +1,87 @@
+using System.Data.Common;
+using System.Diagnostics;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NLog;
+using NLog.Targets;
+using Persistence.Configuration;
+
+namespace Test.Suporte.Api;
+
+public sealed class FlashcardApiFactory : WebApplicationFactory<Program>
+{
+    private readonly string _connectionString;
+    private readonly IReadOnlyDictionary<string, string?>? _configuration;
+    private ActivityListener? _activityListener;
+    private MemoryTarget? _memoryTarget;
+
+    public FlashcardApiFactory(string connectionString, IReadOnlyDictionary<string, string?>? configuration = null)
+    {
+        _connectionString = connectionString;
+        _configuration = configuration;
+    }
+
+    public MemoryTarget? MemoryTarget => _memoryTarget;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            var valores = new Dictionary<string, string?>(_configuration ?? new Dictionary<string, string?>())
+            {
+                [VariaveisDoBanco.Host] = Obter(_connectionString, "Host"),
+                [VariaveisDoBanco.Porta] = Obter(_connectionString, "Port"),
+                [VariaveisDoBanco.Usuario] = Obter(_connectionString, "Username"),
+                [VariaveisDoBanco.Senha] = Obter(_connectionString, "Password"),
+                [VariaveisDoBanco.Banco] = Obter(_connectionString, "Database"),
+                ["DBMAJORVERSION"] = "17",
+                ["DBMINORVERSION"] = "0",
+                ["DBBUILDVERSION"] = "0"
+            };
+            config.AddInMemoryCollection(valores);
+        });
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddControllers().AddApplicationPart(typeof(FlashcardApiFactory).Assembly);
+            services.AddTransient<IStartupFilter, CabecalhoDonoStartupFilter>();
+        });
+
+        _activityListener = new ActivityListener
+        {
+            ShouldListenTo = _ => true,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllData
+        };
+        ActivitySource.AddActivityListener(_activityListener);
+
+        var configuration = LogManager.Configuration ?? new NLog.Config.LoggingConfiguration();
+        _memoryTarget = new MemoryTarget("memoria") { Layout = "${json-encode:${message}}" };
+        configuration.AddTarget(_memoryTarget);
+        configuration.AddRuleForAllLevels(_memoryTarget);
+        LogManager.Configuration = configuration;
+        LogManager.ReconfigExistingLoggers();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        _activityListener?.Dispose();
+        if (_memoryTarget is not null && LogManager.Configuration is not null)
+        {
+            LogManager.Configuration.RemoveTarget(_memoryTarget.Name);
+            LogManager.ReconfigExistingLoggers();
+        }
+        LogManager.Shutdown();
+        base.Dispose(disposing);
+    }
+
+    private static string Obter(string connectionString, string chave)
+    {
+        var builder = new DbConnectionStringBuilder { ConnectionString = connectionString };
+        return builder[chave]?.ToString()
+            ?? throw new InvalidOperationException($"A connection string de teste não contém {chave}.");
+    }
+}

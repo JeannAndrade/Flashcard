@@ -5,6 +5,7 @@
 
 # dotenv files
 .env
+*.env
 
 # User-specific files
 *.rsuser
@@ -34,6 +35,7 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
+internal_logs/
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/

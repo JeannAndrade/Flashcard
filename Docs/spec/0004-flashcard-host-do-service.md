@@ -1,7 +1,7 @@
 # Especificação técnica: Host do `Service` (Flashcard)
 
 - Data: 2026-11-27
-- Status: rascunho (aguarda confirmação dos itens D9 a D13; ver seção 2)
+- Status: implementada (2026-11-28); **revisada em 2026-11-28** após a implementação dos passos 2 a 8
 - ADRs relacionados: 0006, 0009, 0010, 0013 (infraestrutura é a spec seguinte), 0017, 0018, 0019, 0020, 0021
 - Repositórios afetados: **Flashcard** (`Service`, `Persistence`, `Test.Suporte`, `Service.Test`). A `LumiaFoundation` **não** é alterada (consome o `Logger` 0.6.0 da spec 0002).
 - Depende das specs 0001 (esqueleto), 0002 (Logger 0.6.0 **publicado**) e 0003 (`Test.Suporte` com PostgreSQL).
@@ -29,13 +29,15 @@ Monta o `Program.cs` do `Service` do Flashcard com os mesmos blocos do `Program.
 | D6 | HTTP somente: sem `UseHttpsRedirection`, sem `UseHsts`, sem certificado, sem CSP de site, sem cabeçalhos adicionais | ADR 0021 |
 | D7 | Cabeçalhos encaminhados **não** habilitados (nenhum `UseForwardedHeaders`) | ADR 0013, item 6 |
 | D8 | Exceções: `AddExceptionHandlers()`, `AddValidationFilters()` e `SuppressModelStateInvalidFilter`, como no Vault; mapeamento 404 / 422 / 422 / 500 e `ErrorDetails` | ADR 0018 |
-| D9 | Dependência necessária pelo ADR 0006: `Npgsql.EntityFrameworkCore.PostgreSQL`, só no `Persistence`, na versão `10.x` compatível com o EF Core que o `EFRepository` traz | **aguarda aprovação explícita** (dependência nova) |
-| D10 | A API não tem `CORS`: o navegador nunca fala com a API (ADRs 0007 e 0016), só a Presentation, servidor a servidor. O Vault tem `ConfigureCors`/`UseCors`; o Flashcard **não** | **aguarda confirmação** |
-| D11 | `UseStaticFiles` fora (a API não serve arquivos) e documentação OpenAPI (`MapOpenApiDevTools`) **somente em `Development`** | **aguarda confirmação** |
-| D12 | Connection string com chave `ConnectionStrings:Flashcard`, lida do ambiente (`ConnectionStrings__Flashcard`); **nunca** no `appsettings`; ausente ou vazia falha na inicialização com mensagem que diz qual chave está errada | ADR 0009; **o nome da chave aguarda confirmação** |
-| D13 | `public partial class Program` no `Service` para a fábrica de testes (`WebApplicationFactory`) | ADR 0019; **aguarda confirmação** |
+| D9 | **Nenhum pacote de provedor de banco é referenciado diretamente.** Cada projeto usa os pacotes da Foundation, que já trazem internamente os pacotes certos de cada provedor (o `Persistence` usa o `EFRepository` e o `Auth`). Decidido pelo usuário em 2026-11-27, no lugar da proposta de referenciar o Npgsql | usuário |
+| D10 | A API não tem `CORS`: o navegador nunca fala com a API (ADRs 0007 e 0016), só a Presentation, servidor a servidor. O Vault tem `ConfigureCors`/`UseCors`; o Flashcard **não** | aprovada pelo usuário |
+| D11 | `UseStaticFiles` fora (a API não serve arquivos) e documentação OpenAPI (`MapOpenApiDevTools`) **somente em `Development`** | aprovada pelo usuário |
+| D12 | **Banco: mesmo mecanismo do Vault.** Não há `ConnectionStrings:*`. O `Persistence` chama a extensão do `EFRepository` para PostgreSQL (`ConfigurePostgreSqlDatabase<FlashcardDbContext>`, que usa `UseNpgsql`) com o `DbConnectionHelper`, que monta a connection string a partir de chaves lidas por `IConfiguration` (**variáveis de ambiente**, nunca `appsettings`). As chaves do Flashcard são **`FLASHCARD_DB_HOST`, `FLASHCARD_DB_PORT`, `FLASHCARD_DB_USER`, `FLASHCARD_DB_PASS` e `FLASHCARD_DB_NAME`** (por analogia com `VAULT_DB_*`; o Passo 0 confirma se o helper aceita esses nomes). O desenvolvedor **define essas variáveis antes de rodar** a aplicação pela primeira vez. As chaves de versão do MariaDB (`DBMAJORVERSION`, `DBMINORVERSION`, `DBBUILDVERSION`) **só valem se o provedor PostgreSQL também as exigir** (Passo 0). Chave ausente ou vazia falha na inicialização com mensagem que diz qual chave está errada | ADR 0009; Guia de Integração, seção 15; usuário (2026-11-27) |
+| D13 | `public partial class Program` no `Service` para a fábrica de testes (`WebApplicationFactory`) | ADR 0019; aprovada pelo usuário |
 | D14 | Fábrica da API (`FlashcardApiFactory`) fica no `Test.Suporte` (que passa a referenciar o `Service` e o pacote `Microsoft.AspNetCore.Mvc.Testing`, já aprovado) | ADR 0019, item 8 |
 | D15 | Autenticação, `UseAuthentication`/`UseAuthorization` e JWT **não** entram aqui (fase 2); o middleware do dono fica no ponto onde a autenticação entrará | ADR 0022 |
+| D16 | **Saúde do banco (registrada no `Service`, não no `Persistence`; correção de 2026-11-28):** `AddDbContextHealthCheck<FlashcardDbContext>(name: "banco-dominio", tags: [LumiaHealthCheckTags.Ready])` do `EFRepository` (tempo limite padrão de 5 s). `ConfigureHealthChecks()` e `MapLumiaHealthChecks()` do `AspNetCore.Api`, com as rotas fixas **`/health/live`** e **`/health/ready`** (constantes `LumiaHealthCheckPaths`; não configuráveis). A readiness prova a conexão, não as migrations | Guia de Integração, seção 15 |
+| D17 | **Risco aceito pelo usuário (2026-11-27):** em `Development`, o `DbConnectionHelper` da versão consultada **imprime a connection string inteira no console**. Não usar credenciais reais em `Development` e **não** registrar esse texto em log nosso. Se a Foundation corrigir o helper, remover esta nota | usuário |
 
 ## 3. Verificações já feitas (não repetir)
 
@@ -49,7 +51,21 @@ Vindas do `Program.cs`, do `nlog.config` do Vault e do `Service.csproj` do Flash
 - O `nlog.config` do Vault: alvo de texto `logfile` declarado e sem regra; `includeEventProperties="true"` junto do atributo `properties` (`${all-event-properties}`); regra `Debug` fixa para o arquivo; sem filtro por categoria.
 - O `Service.csproj` do Flashcard já referencia `Lumia.Foundation.AspNetCore.Api` 0.32.1 (isso resolveu o alerta `NU1903` do `Microsoft.OpenApi`, confirmado pelo mantenedor), o `System.IdentityModel.Tokens.Jwt` 8.23.0 e os projetos `Application` e `Persistence`, e tem a `InterceptorsNamespaces` do gerador do OpenAPI. **Não** referencia o pacote do Logger diretamente.
 
-**Não verificado por mim** (o código da Foundation não estava disponível): assinaturas exatas de `ConfigureHealthChecks`, `MapLumiaHealthChecks` (rotas e política de liveness e readiness), `ConfigureOpenApi`, `AddExceptionHandlers`, o tipo `ErrorDetails` e seus campos, como o `GetCurrentUserId` lê o identificador do usuário (qual claim) e como o `EFRepository` oferece a verificação de saúde do banco. O Passo 0 levanta tudo.
+Pacotes da Foundation por projeto (informados pelo mantenedor em 2026-11-27):
+
+| Projeto | Pacotes `Lumia.Foundation` | Uso principal |
+|---|---|---|
+| `Domain` | `Core` 0.13.1 | tipos base de domínio |
+| `Application` | `Core` 0.13.1 | exceções, validadores, atributos de validação, paginação, serviços de tempo |
+| `Persistence` | `Auth` 0.3.1; `EFRepository` 0.14.1 | identidade; contexto, repositórios e extensões de EF |
+| `Presentation` | `AspNetCore.Web` 0.32.1; `Core` 0.13.1; `Logger` 0.5.1; `Http.Client` 0.5.2 | autenticação e sessão do cliente Web, serviços HTTP tipados, logging, validação, tempo |
+| `Service` | `AspNetCore.Api` 0.32.1 | controllers base, filtros, handlers de exceção, paginação, health checks |
+
+Os pacotes da Foundation já trazem, internamente, os pacotes de cada provedor (D9).
+
+Confirmado pelo Guia de Integração (2026-11-27): `AddExceptionHandlers()` registra `DomainExceptionHandler` e depois `UnhandledExceptionHandler` (404 / 422 / 422 / 500, `DbUpdateException` vira 500); `ErrorDetails` (`LumiaFoundation.Abstractions.ErrorModel`) tem `StatusCode`, `Message` e `ExceptionType` e é serializado em PascalCase por `ToString()`; `GetCurrentUserId()` lê `HttpContext.Items["UserId"]` (preenchido pelo `RetrieveUserIdFromTokenAttribute`, a partir da claim `NameIdentifier`) e lança `InvalidOperationException` se faltar; `MapOpenApiDevTools()` já restringe a `Development` quando chamado sem argumento; `AddValidationFilters()` só registra o filtro no DI; `AddServicesFromAssembly` registra a primeira interface `I` + nome da classe; `ConfigureOpenApi(string title, string version)`.
+
+**Ainda não verificado:** assinatura exata de `ConfigurePostgreSqlDatabase<T>` e do `DbConnectionHelper` (nomes das chaves aceitas, se aceita outro prefixo, se valida a ausência de chave), e o namespace de `LumiaHealthCheckTags`. O Passo 0 levanta.
 
 ## 4. Atenção antes de começar
 
@@ -60,7 +76,7 @@ Vindas do `Program.cs`, do `nlog.config` do Vault e do `Service.csproj` do Flash
 5. **A tag do dono só aceita `Guid`** (spec 0002). O middleware nunca grava texto livre.
 6. **O middleware não pode lançar exceção** nem alterar a resposta. Se não conseguir extrair o dono, não grava a tag e segue.
 7. **Testes de log com NLog usam configuração global.** As classes de teste de log ficam todas numa mesma `Collection` do xUnit (sem execução em paralelo entre elas) e desmontam a configuração ao final.
-8. **Dependência nova (D9)** só entra depois do aval do mantenedor. Se ainda não houver aval, **parar** no Passo 1.
+8. **Nenhum pacote de provedor de banco direto (D9).** Se faltar algum pacote para o PostgreSQL funcionar, **parar e perguntar**: o caminho certo é a Foundation trazê-lo, e não o `Persistence` referenciá-lo.
 9. **O Logger 0.6.0 precisa estar publicado** (spec 0002). Antes disso, o passo 1 falha na restauração do pacote.
 10. **Nenhum projeto de produção referencia `Test.Suporte`** (regra R3 do teste de arquitetura). O `Test.Suporte` passa a referenciar o `Service`, e isso é permitido pelas regras.
 
@@ -87,11 +103,11 @@ Cada passo termina com build e testes verdes antes do seguinte.
 **Não alterar nada.** Responder e anexar ao PR:
 
 1. **Logger 0.6.0** publicado e restaurável? (`dotnet restore` num projeto descartável com a referência.) Nome do **assembly** do Logger.
-2. Assinatura e efeito de `ConfigureHealthChecks()` e de `MapLumiaHealthChecks()`: quais rotas expõe (liveness e readiness), se aceita configurar a rota, se devolve algo que permita marcar o endpoint como isento de limite de taxa (usado na spec 0005), e **como registrar a verificação do banco** (extensão do `EFRepository` com a tag de readiness, ou `AddDbContextCheck` equivalente). Se nenhuma extensão pronta existir, **parar e perguntar**.
+2. Namespace e assinatura de `ConfigureHealthChecks()`, `MapLumiaHealthChecks()` (sem parâmetros de rota; `/health/live` e `/health/ready`), `AddDbContextHealthCheck<TContext>(name, failureStatus, tags, timeout)` e `LumiaHealthCheckTags.Ready`. Conferir se `MapLumiaHealthChecks()` devolve um construtor de convenções (para a isenção do limite de taxa da spec 0005).
 3. Assinatura de `ConfigureOpenApi(string, string)`, `AddExceptionHandlers()`, `AddValidationFilters()`.
 4. Tipo `ErrorDetails` (namespace, campos e nomes serializados em JSON), usado nos testes.
 5. Como o `GetCurrentUserId` obtém o identificador do usuário (tipo de claim) e o que ele devolve se faltar a claim. O middleware do Passo 4 deve ler o dono **do mesmo jeito**.
-6. Versão do **EF Core** resolvida no `Persistence` hoje (`dotnet list Persistence package --include-transitive`), para escolher a versão `10.x` correta do provedor Npgsql (D9).
+6. **Banco (D12):** assinatura de `ConfigurePostgreSqlDatabase<TContext>` (parâmetros: `DbConnectionHelper` e assembly de migrations), como o `Persistence` do **Vault** monta o `DbConnectionHelper` (copiar o padrão), **quais chaves** ele lê, se aceita os nomes `FLASHCARD_DB_*` ou exige os do Vault (`VAULT_DB_*`), se as chaves `DBMAJORVERSION`/`DBMINORVERSION`/`DBBUILDVERSION` são exigidas para PostgreSQL, e se ele valida a ausência de chave (mensagem em português?). Se o helper **não** aceitar outro prefixo, **parar e perguntar** (seria mudança aditiva na Foundation, não pacote novo nem hack no Flashcard).
 7. Conteúdo atual de `Service/Program.cs`, `Service/appsettings*.json`, `Service/Properties/launchSettings.json` e `Persistence` (extensões, classes existentes).
 8. Existência de um `.gitignore` que cubra `logs/`, `internal_logs/` e arquivos `.env`.
 
@@ -101,10 +117,8 @@ Cada passo termina com build e testes verdes antes do seguinte.
 
 ## Passo 1: Pacotes e referências
 
-Só depois do aval do D9.
-
 - **`Service/Service.csproj`:** acrescentar `PackageReference` de `Lumia.Foundation.Logger` na versão **0.6.0** (referência direta, para fixar o mínimo, mesmo que o pacote já venha transitivo). **Manter** o restante (`AspNetCore.Api` 0.32.1, `System.IdentityModel.Tokens.Jwt`, `InterceptorsNamespaces`, as duas `ProjectReference`).
-- **`Persistence/Persistence.csproj`:** acrescentar `PackageReference` de `Npgsql.EntityFrameworkCore.PostgreSQL` na versão `10.x` escolhida no Passo 0, item 6. Nenhum outro pacote novo (o `Microsoft.EntityFrameworkCore.Design` entra na primeira migration, fase 2, e **não** aqui).
+- **`Persistence/Persistence.csproj`:** **nenhum pacote novo** (D9). Conferir que referencia `Lumia.Foundation.Auth` 0.3.1 e `Lumia.Foundation.EFRepository` 0.14.1 (as versões mínimas); o `Microsoft.EntityFrameworkCore.Design` entra na primeira migration, fase 2, e **não** aqui.
 - **`Test.Suporte/Test.Suporte.csproj`:** acrescentar `PackageReference` de `Microsoft.AspNetCore.Mvc.Testing` (versão `10.x`, compatível com o ASP.NET Core do projeto) e `ProjectReference` para `Service`. **Não** referenciar a `Presentation` (R12).
 - Conferir que o teste de arquitetura da spec 0001 continua verde.
 
@@ -118,10 +132,11 @@ Em `Persistence/`, nas pastas e namespaces dos projetos existentes:
 
 - **`FlashcardDbContext`:** classe que herda `DbContext`, **sem** `DbSet` e **sem** mapeamento. É o contexto de domínio (o do Identity é outro, fase 2, ADR 0006). Comentário em português dizendo que as entidades entram a partir da fase 3.
 - **`AddPersistence(IServiceCollection, IConfiguration)`** (classe de extensão na pasta `Extensions`, como no Vault):
-  - lê `ConnectionStrings:Flashcard`; ausente, nula, vazia ou só espaços → lança `InvalidOperationException` com a mensagem em português: "A connection string 'Flashcard' não foi configurada. Defina a variável de ambiente ConnectionStrings__Flashcard." (D12). Não loga a connection string nem parte dela;
-  - registra o `FlashcardDbContext` com o provedor PostgreSQL e a connection string;
+  - registra o `FlashcardDbContext` por `ConfigurePostgreSqlDatabase<FlashcardDbContext>` do `EFRepository` (D9, D12), com o `DbConnectionHelper` e o **assembly de migrations `Persistence`** (igual ao padrão do Vault);
+  - as **chaves** são as de D12 (`FLASHCARD_DB_*`), numa **classe de constantes** (um lugar para alterar). Chave ausente, nula, vazia ou só espaços → falha na inicialização com `InvalidOperationException` em português que cita a **chave** e diz que ela é **variável de ambiente** (exemplo: "A variável de ambiente FLASHCARD_DB_HOST não foi configurada."). Se o `DbConnectionHelper` já fizer essa validação com mensagem clara, **reutilizá-la**; se a mensagem for técnica ou em inglês, validar **antes**, no `AddPersistence`. A mensagem **nunca** inclui o valor de nenhuma chave (principalmente a senha);
+  - **não** loga a connection string nem parte dela e **não** acrescenta nenhuma saída de console própria (D17: o texto impresso pelo helper em `Development` é um risco aceito, não nosso);
   - **não** liga `EnableSensitiveDataLogging` nem `EnableDetailedErrors` (ADR 0020);
-  - registra a **verificação de saúde do banco** do jeito levantado no Passo 0, item 2, com a tag que o `MapLumiaHealthChecks` usa para a readiness.
+  - **não** registra a verificação de saúde do banco: a tag de readiness (`LumiaHealthCheckTags.Ready`) vive no pacote `AspNetCore.Api`, que o `Persistence` **não** referencia (e não deve referenciar, D9). A verificação é registrada pelo **`Service`** (Passo 3, item 5), como o Vault faz em `Service/Extensions/ServiceExtensions.cs`. Sem constante local `"ready"` duplicada.
 - **Não** registrar `RepositoryManager`, repositórios nem `SaveAsync` virtual: isso é fase 3.
 
 **Critério de pronto:** compila; os testes do Passo 6 (grupos de inicialização e de saúde) passam.
@@ -134,7 +149,7 @@ Em `Persistence/`, nas pastas e namespaces dos projetos existentes:
 
 Usar as mesmas seções (`#region`) do `Program.cs` do Vault, com nomes em português, e **esta ordem de registro** de serviços:
 
-1. `var configuration = builder.Configuration;` (o comentário do Vault sobre variáveis de ambiente continua válido; manter e adaptar para a connection string).
+1. `var configuration = builder.Configuration;` (o comentário do Vault sobre variáveis de ambiente continua válido; manter e adaptar para as chaves `FLASHCARD_DB_*`).
 2. **Persistence:** `AddPersistence(configuration)`.
 3. **Aplicação:** `AddServicesFromAssembly` apontando para o assembly da Application, com um tipo marcador **que exista na Application hoje**. Se a Application ainda não tem nenhum Command/Query, **não** chamar o método agora; deixar a região com um comentário "entra na fase 3" (não inventar tipo). Registrar `IDateTimeProvider` → `UtcDateTimeProvider` (escopo igual ao do Vault).
 4. **Logs:**
@@ -142,7 +157,7 @@ Usar as mesmas seções (`#region`) do `Program.cs` do Vault, com nomes em portu
    - em `Development`, ajustar a **variável** `minLevel` do NLog para `Debug` (Passo 3.3);
    - `ConfigureLoggerService()`;
    - `builder.Logging.ClearProviders()`; `builder.Logging.SetMinimumLevel(LogLevel.Trace)`; `builder.Logging.AddNLog()` — nessa ordem (seção 4, itens 1 e 2).
-5. **Saúde:** `ConfigureHealthChecks()`.
+5. **Saúde:** `ConfigureHealthChecks()` e, **no `Service`** (por exemplo, num método de extensão em `Service/Extensions`, chamado aqui), o registro da verificação do banco: `AddDbContextHealthCheck<FlashcardDbContext>` do `EFRepository`, com o nome `banco-dominio` e `tags: [LumiaHealthCheckTags.Ready]` (D16). O `FlashcardDbContext` e a extensão do `EFRepository` chegam ao `Service` pela referência ao `Persistence` (pacote transitivo). Se a extensão **não** estiver acessível a partir do `Service`, **parar e perguntar** (não adicionar pacote).
 6. **Controllers:** `AddControllers()` e `AddValidationFilters()`.
 7. **Exceções:** `Configure<ApiBehaviorOptions>` com `SuppressModelStateInvalidFilter = true` e `AddExceptionHandlers()`.
 8. **OpenAPI:** `ConfigureOpenApi("Flashcard API", "v1")` e `AddOpenApi` com o transformador de documento (título "Flashcard API", versão "v1"), como no Vault.
@@ -187,14 +202,14 @@ Se a versão do NLog do pacote não aceitar a variável no atributo de nível m�
 
 - **Remover** a seção `Logging` do template (o NLog controla os níveis; seção 4, item 2).
 - Manter `AllowedHosts`.
-- **Nenhuma** connection string, senha ou segredo (seção 4, item 3). Em `Development`, a connection string vem de variável de ambiente ou de `dotnet user-secrets` do desenvolvedor.
+- **Nenhuma** chave `FLASHCARD_DB_*`, senha ou segredo (seção 4, item 3). Em `Development`, as chaves vêm de **variáveis de ambiente** definidas pelo desenvolvedor no terminal (ou no `environmentVariables` do perfil local do `launchSettings`, **sem credencial real**; D17).
 - `launchSettings.json`: perfil `http` apenas, sem perfil `https` e sem `applicationUrl` com `https://` (ADR 0021).
 
 ### 3.5 `.gitignore`
 
-Garantir que cubra `logs/`, `internal_logs/`, `.env` e `*.env` (e que **não** ignore um `.env.example`, que a spec 0008 cria).
+Garantir que cubra `logs/`, `internal_logs/`, `.env` e `*.env` (e que **não** ignore um `.env.example`, que a spec 0009 cria).
 
-**Critério de pronto:** o `Service` sobe (`dotnet run --project Service`) com `ConnectionStrings__Flashcard` definida num terminal e **falha com a mensagem do Passo 2** se não estiver definida; `GET` nas rotas de saúde responde; um arquivo `logs/current.json` aparece com linhas JSON válidas.
+**Critério de pronto:** o `Service` sobe (`dotnet run --project Service`) com as cinco variáveis `FLASHCARD_DB_*` definidas num terminal e **falha com a mensagem do Passo 2** se alguma não estiver definida; `GET` nas rotas de saúde responde; um arquivo `logs/current.json` aparece com linhas JSON válidas.
 
 ---
 
@@ -217,7 +232,7 @@ Em `Service/Middlewares/` (criar a pasta se não existir):
 
 Classe pública que herda `WebApplicationFactory` do `Program` do `Service` (D13). Comportamento:
 
-- Recebe, no construtor, a connection string a usar (vinda da `PostgreSqlFixture`) e **opcionalmente** um conjunto de ajustes de configuração. Aplica-os com configuração em memória, sem ler variável de ambiente do desenvolvedor.
+- Recebe, no construtor, a connection string da `PostgreSqlFixture` e **opcionalmente** ajustes de configuração. Como o `Service` lê **cinco chaves** (D12) e não uma connection string, a fábrica **decompõe** a connection string da fixture em host, porta, usuário, senha e banco com `System.Data.Common.DbConnectionStringBuilder` (BCL; sem `Npgsql`) e aplica as cinco chaves `FLASHCARD_DB_*` por **configuração em memória**, com as mesmas constantes do `Persistence`. **Não** lê variável de ambiente do desenvolvedor. Se as chaves de versão do Passo 0, item 6, forem exigidas, aplica-as também.
 - Ambiente `Testing` (nunca `Development` nem `Production`).
 - Permite registrar serviços de teste (`ConfigureTestServices`) para os controllers de teste, o `ActivityListener` e o principal falso do Passo 6.
 - Registra um **`ActivityListener`** (`ShouldListenTo` verdadeiro, `Sample` com `AllData`) e o remove ao descartar a fábrica, para existir `Activity` por requisição nos testes.
@@ -244,10 +259,10 @@ Todos em `Service.Test`, nomes `<Membro>_When<Condicao>_<Resultado>`. Usam a `Fl
 
 ### 6.1 `InicializacaoDoHostTests`
 
-- `Host_WhenConnectionStringAusente_FalhaNaInicializacaoComMensagemClara` (a mensagem cita `ConnectionStrings__Flashcard` e **não** contém o texto de nenhuma connection string)
-- `Host_WhenConnectionStringVazia_FalhaNaInicializacao`
-- `Host_WhenConnectionStringValida_Inicia`
-- `Configuracao_WhenArquivosAppsettings_NaoContemSenhaNemConnectionString` (varre `appsettings*.json` do `Service` por `Password=` e `ConnectionStrings`)
+- `Host_WhenChaveDoBancoAusente_FalhaNaInicializacaoComMensagemClara` (teste parametrizado: remove **uma** das cinco chaves `FLASHCARD_DB_*` por vez; a mensagem cita **a chave removida** e **não** contém o valor de nenhuma outra, principalmente a senha)
+- `Host_WhenChaveDoBancoVazia_FalhaNaInicializacao` (parametrizado pelas cinco chaves)
+- `Host_WhenChavesValidas_Inicia`
+- `Configuracao_WhenArquivosAppsettings_NaoContemSenhaNemChavesDoBanco` (varre `appsettings*.json` do `Service` por `Password=`, `ConnectionStrings` e `FLASHCARD_DB_`)
 
 ### 6.2 `PipelineSemHttpsTests`
 
@@ -268,7 +283,8 @@ Todos em `Service.Test`, nomes `<Membro>_When<Condicao>_<Resultado>`. Usam a `Fl
 
 - `Liveness_WhenProcessoVivo_Retorna200`
 - `Readiness_WhenBancoDisponivel_Retorna200` (Docker)
-- `Readiness_WhenBancoIndisponivel_Retorna503` (connection string apontando para `127.0.0.1` em uma porta sem serviço, com tempo limite curto)
+- `Readiness_WhenBancoIndisponivel_Retorna503` (`FLASHCARD_DB_HOST` em `127.0.0.1` e `FLASHCARD_DB_PORT` numa porta sem serviço; o tempo limite padrão da verificação é 5 s, e o teste aceita essa espera)
+- `Rotas_WhenSaude_SaoAsFixasDaFoundation` (`/health/live` e `/health/ready` respondem; outra rota de saúde não existe)
 - `Saude_WhenResposta_ContemApenasOEstado` (corpo exatamente igual a `Healthy` ou `Unhealthy`, texto puro)
 
 ### 6.5 `LogEstruturadoTests`
@@ -302,10 +318,10 @@ Testes do ADR 0019 que **não** cabem nesta spec, porque dependem de fluxos que 
 
 ## Passo 7: READMEs
 
-- `Service/README.md`: propósito, como rodar localmente (definir `ConnectionStrings__Flashcard` no terminal com um **valor de exemplo sem senha real**, por exemplo `Host=localhost;Port=5432;Database=flashcard;Username=flashcard;Password=<defina>`), onde ficam os logs (`logs/current.json`) e o log interno, rotas de saúde, OpenAPI só em `Development`, a premissa de implantação (HTTP, sem proxy, rede interna; ADR 0021) e o que **não** está nesta fase (autenticação e limite de taxa).
-- `Persistence/README.md`: o contexto vazio, a chave da connection string e que o provedor é o Npgsql.
+- `Service/README.md`: propósito, como rodar localmente (**definir as cinco variáveis de ambiente `FLASHCARD_DB_HOST`, `FLASHCARD_DB_PORT`, `FLASHCARD_DB_USER`, `FLASHCARD_DB_PASS` e `FLASHCARD_DB_NAME` antes da primeira execução**, com valores de exemplo **sem senha real** e a nota do D17 sobre o console em `Development`), onde ficam os logs (`logs/current.json`) e o log interno, rotas de saúde, OpenAPI só em `Development`, a premissa de implantação (HTTP, sem proxy, rede interna; ADR 0021) e o que **não** está nesta fase (autenticação e limite de taxa).
+- `Persistence/README.md`: o contexto vazio, as chaves `FLASHCARD_DB_*` e que o provedor vem da Foundation (`EFRepository`, `DbConnectionHelper`).
 - `Test.Suporte/README.md`: acrescentar a fábrica da API e o que ela entrega.
-- README da raiz: seção "Como rodar localmente" com o `dotnet run` do `Service` e a variável de ambiente.
+- README da raiz: seção "Como rodar localmente" com o `dotnet run` do `Service` e as variáveis de ambiente `FLASHCARD_DB_*`.
 
 ---
 
@@ -313,7 +329,6 @@ Testes do ADR 0019 que **não** cabem nesta spec, porque dependem de fluxos que 
 
 - **ADR 0018:** corrigir o contexto: o Vault já usa o `AspNetCore.Api` (namespaces), e a equivalência com o pacote legado deixa de ser pendência.
 - **ADR 0020:** na seção "Em aberto", registrar o resultado dos itens 1 (placeholders nomeados como propriedades) e 3 (`AddNLog()` sem duplicar); manter o item 2 (`Activity` nas ilhas) em aberto até a spec da Presentation.
-- **ADR 0006:** registrar o provedor `Npgsql.EntityFrameworkCore.PostgreSQL` e a versão adotada (D9), se aprovado.
 - Marcar o **Status** desta spec como "implementada (data)".
 - Commits em português, um por passo.
 
@@ -323,8 +338,8 @@ Testes do ADR 0019 que **não** cabem nesta spec, porque dependem de fluxos que 
 
 1. `dotnet build` na solution: sem erros nem avisos novos (inclusive sem `NU1903`).
 2. `dotnet test` na solution, com o Docker em execução: tudo verde (arquitetura, `Persistence.Test`, `Application.Test`, `Service.Test`).
-3. `ConnectionStrings__Flashcard='Host=localhost;Port=5432;Database=flashcard;Username=...;Password=...' dotnet run --project Service` com um PostgreSQL 17 local (ou o contêiner de `docker run`): sobe, escuta em HTTP, rotas de saúde respondem, `logs/current.json` e o console mostram o mesmo JSON, **uma linha por evento**.
-4. Sem a variável: o processo termina na inicialização com a mensagem em português.
+3. Com as cinco variáveis definidas no terminal (`FLASHCARD_DB_HOST=localhost FLASHCARD_DB_PORT=5432 FLASHCARD_DB_USER=... FLASHCARD_DB_PASS=... FLASHCARD_DB_NAME=flashcard dotnet run --project Service`) e um PostgreSQL 17 local (ou o contêiner de `docker run`): sobe, escuta em HTTP, rotas de saúde respondem, `logs/current.json` e o console mostram o mesmo JSON, **uma linha por evento**.
+4. Sem uma das variáveis: o processo termina na inicialização com a mensagem em português citando a chave.
 5. `curl -i` na rota de saúde: `200`, sem `Location`, sem `Strict-Transport-Security`, sem `Content-Security-Policy`.
 6. Com o banco parado, a rota de readiness devolve `503` e a de liveness continua `200`.
 7. `git grep -n -i "password=" -- '*.json' '*.cs'`: nenhum resultado fora de comentário de exemplo.
@@ -337,14 +352,15 @@ Testes do ADR 0019 que **não** cabem nesta spec, porque dependem de fluxos que 
 - **`AddNLog()` junto de `ConfigureLoggerService()`:** duplicação já foi tratada por `ClearProviders`; o teste de provedores a garante.
 - **Readiness depende do `EFRepository`.** Se o `EFRepository` 0.14.1 não oferecer a verificação, o Passo 0 já para o trabalho.
 - **`DbContext` vazio.** Sem `DbSet`, o EF aceita; sem migration, o banco fica sem esquema. A readiness só prova a conexão, não o esquema (decisão F2-A).
-- **Persistence referencia um provedor de terceiros.** É o único pacote novo desta spec, previsto no ADR 0006; a versão deve acompanhar o EF Core do `EFRepository`.
+- **Suporte do `EFRepository` ao PostgreSQL.** Confirmado pelo guia (`ConfigurePostgreSqlDatabase<T>` com `UseNpgsql`). O que o Passo 0 ainda confere é o `DbConnectionHelper` aceitar as chaves `FLASHCARD_DB_*`.
+- **Connection string impressa em `Development` (D17).** Risco aceito. Mitigação: nunca usar credencial real nessa máquina de desenvolvimento e nunca copiar a saída do console para issues, commits ou conversas.
 - **Sem autenticação nesta fase,** qualquer rota do `Service` seria pública. Como só há rotas de saúde e a API não é publicada fora da rede interna (ADR 0013), o risco é nulo hoje; **não** adicionar controller de negócio antes da fase 2.
 
 ## 8. Fora de escopo
 
 - Autenticação, JWT, Identity, `UseAuthentication` e `UseAuthorization` (fase 2).
 - Limitador de taxa, política por dono, upload e o teto global (spec 0005).
-- Dockerfile e `docker compose` (spec 0008).
-- Host da `Presentation` (spec 0006) e o limitador dela (spec 0007).
+- Dockerfile e `docker compose` (spec 0009).
+- Host da `Presentation` (spec 0006) e o limitador dela (spec 0008).
 - `RepositoryManager`, repositórios e entidades (fase 3).
 - Endpoint de limites de texto e de imagem (fases 4 e 7).

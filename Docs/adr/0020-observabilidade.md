@@ -1,6 +1,6 @@
 # ADR 0020 — Observabilidade
 
-- **Status:** Aceita (itens "Em aberto" a confirmar na implementação)
+- **Status:** Aceita (itens 1 e 3 confirmados na implementação do host; item 2 permanece em aberto)
 - **Data:** 2026-11-23
 
 ## Contexto
@@ -49,9 +49,9 @@ O projeto exige NLog com log estruturado e health checks. Os ADRs anteriores já
 
 ## Em aberto (a confirmar na implementação)
 
-1. Se os placeholders nomeados chegam como propriedades no JSON (teste simples na criação do esqueleto).
+1. Confirmado no host: placeholders nomeados são encaminhados pelo `ILogger` ao JSON por `includeEventProperties`.
 2. Se existe `Activity` nas ações das ilhas (spike do ADR 0014).
-3. Se o `AddNLog()` nos hosts, junto do `ConfigureLoggerService()`, não duplica a saída (teste do esqueleto).
+3. Confirmado no host: `ClearProviders()` antes de `AddNLog()` evita a duplicação entre o provedor padrão e o NLog.
 
 **Confirmados no código em 2026-11-23:** o `DomainExceptionHandler` registra as exceções de domínio (4xx com `LogWarn`, 5xx com `LogError` e a exceção, com testes para os dois caminhos); o `Http.Client` não registra falhas de chamada; o `ILoggerManager` não tem escopo nem propriedades nomeadas próprias; o `ConfigureLoggerService()` registra só `ILoggerManager` (sem `AddNLog()`); o `MapLumiaHealthChecks` já devolve só `Healthy` ou `Unhealthy` em texto puro, com testes.
 
