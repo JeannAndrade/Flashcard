@@ -27,7 +27,7 @@ Monta o host da `Presentation` do Flashcard: um **Blazor Web App** com **SSR est
 ## 2. Decisões
 
 | Item | Decisão | Situação / origem |
-|---|---|---|
+| --- | --- | --- |
 | D1 | Blazor Web App com **somente** interatividade Server. SSR por padrão; nenhum render mode global. Sem WebAssembly e sem modo Auto | Decidida: ADR 0007, spec 0001 D16 |
 | D2 | HTTP somente: sem `UseHttpsRedirection`, sem `UseHsts`, sem certificado, sem `UseForwardedHeaders`, sem CSP de site, sem cabeçalhos adicionais de segurança. `launchSettings` só com perfil `http` | Decidida: ADR 0021, ADR 0013 item 6 |
 | D3 | `AddNLog()` depois de `ClearProviders()` e `SetMinimumLevel(Trace)`; `nlog.config` com o **mesmo conteúdo** do `Service` (spec 0004, seção 3.3: alvos `jsonFile` e `console`, `<extensions>`, variável `minLevel`, três regras com `final`). `Lumia.Foundation.Logger` sobe de **0.5.1 para 0.6.0** | Decidida: ADR 0020, spec 0002 e 0004 |
@@ -86,7 +86,7 @@ Vindas do Guia de Integração atualizado (2026-11-27) e das specs anteriores:
 Cada passo termina com build e testes verdes antes do seguinte.
 
 | # | Passo | Projeto |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Inventário do estado atual, da Foundation e do template | (sem alterações) |
 | 1 | Pacotes e referências | `Presentation`, `Presentation.Test` |
 | 2 | Configuração do endereço da API | `Presentation` |

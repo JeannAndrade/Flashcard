@@ -20,7 +20,7 @@ Monta o `Program.cs` do `Service` do Flashcard com os mesmos blocos do `Program.
 ## 2. Decisões aprovadas
 
 | Item | Decisão | Origem |
-|---|---|---|
+| --- | --- | --- |
 | D1 | O `Service` é o host da API e a raiz de composição (Application + Persistence + Foundation) | ADR 0002, 0012 |
 | D2 | `AddNLog()` nos hosts, removendo os provedores padrão; níveis controlados pelo NLog; `Microsoft.*` e `System.*` em `Warning` (exceto `Microsoft.Hosting.Lifetime`, em `Information`) | ADR 0020 |
 | D3 | `nlog.config` do Vault com as quatro correções do ADR 0020: sem alvo de texto sem regra; sem propriedades duplicadas; `Information` em produção e `Debug` só no desenvolvimento; arquivo no projeto host | ADR 0020 |
@@ -54,7 +54,7 @@ Vindas do `Program.cs`, do `nlog.config` do Vault e do `Service.csproj` do Flash
 Pacotes da Foundation por projeto (informados pelo mantenedor em 2026-11-27):
 
 | Projeto | Pacotes `Lumia.Foundation` | Uso principal |
-|---|---|---|
+| --- | --- | --- |
 | `Domain` | `Core` 0.13.1 | tipos base de domínio |
 | `Application` | `Core` 0.13.1 | exceções, validadores, atributos de validação, paginação, serviços de tempo |
 | `Persistence` | `Auth` 0.3.1; `EFRepository` 0.14.1 | identidade; contexto, repositórios e extensões de EF |
@@ -85,7 +85,7 @@ Confirmado pelo Guia de Integração (2026-11-27): `AddExceptionHandlers()` regi
 Cada passo termina com build e testes verdes antes do seguinte.
 
 | # | Passo | Projeto |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Inventário da Foundation e do estado atual | (sem alterações) |
 | 1 | Pacotes e referências | `Service`, `Persistence`, `Test.Suporte` |
 | 2 | Persistence mínima | `Persistence` |

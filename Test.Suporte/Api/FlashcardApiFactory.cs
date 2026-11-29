@@ -31,7 +31,16 @@ public sealed class FlashcardApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration((_, config) =>
         {
-            var valores = new Dictionary<string, string?>(_configuration ?? new Dictionary<string, string?>())
+            var valores = new Dictionary<string, string?>
+            {
+                ["LimiteDeTaxa:Api:Geral:Limite"] = "100000",
+                ["LimiteDeTaxa:Api:Geral:JanelaSegundos"] = "60",
+                ["LimiteDeTaxa:Api:Upload:Limite"] = "100000",
+                ["LimiteDeTaxa:Api:Upload:JanelaSegundos"] = "600",
+                ["LimiteDeTaxa:Api:TetoGlobal:Simultaneas"] = "100000"
+            };
+            foreach (var par in _configuration ?? new Dictionary<string, string?>()) valores[par.Key] = par.Value;
+            valores = new Dictionary<string, string?>(valores)
             {
                 [VariaveisDoBanco.Host] = Obter(_connectionString, "Host"),
                 [VariaveisDoBanco.Porta] = Obter(_connectionString, "Port"),

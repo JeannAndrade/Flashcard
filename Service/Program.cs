@@ -52,6 +52,7 @@ builder.Services.AddHealthChecks()
 #region Controllers e validação
 builder.Services.AddControllers();
 builder.Services.AddValidationFilters();
+builder.Services.AdicionarLimiteDeTaxa(configuration);
 #endregion
 
 #region Exceções
@@ -85,7 +86,8 @@ app.UseExceptionHandler(_ => { });
 // Ponto reservado para UseAuthentication na fase 2.
 app.UseDonoNoLog();
 
-// Ponto reservado para UseAuthorization e o limitador de taxa da spec 0005.
+// Ponto reservado para UseAuthorization e, depois, o limitador de taxa.
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapLumiaHealthChecks();

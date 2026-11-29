@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using System.Security.Claims;
 using LumiaFoundation.Logger;
+using Service.Seguranca;
 
 namespace Service.Middlewares;
 
@@ -10,12 +10,8 @@ public sealed class DonoNoLogMiddleware(RequestDelegate next)
     {
         try
         {
-            var claim = context.User.Identity?.IsAuthenticated == true
-                ? context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                : null;
-
             if (Activity.Current is not null
-                && Guid.TryParse(claim, out var dono))
+                && LeitorDoDono.TentarObter(context.User, out var dono))
             {
                 Activity.Current.SetTag(ActivityTagNames.OwnerId, dono);
             }
