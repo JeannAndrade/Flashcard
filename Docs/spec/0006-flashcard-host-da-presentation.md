@@ -1,7 +1,7 @@
 # Especificação técnica: Host da `Presentation` (Flashcard)
 
 - Data: 2026-11-27
-- Status: **aprovada para implementação (2026-11-27)** (D4, D5, D6 com limite de **5 s**, D8 e D10 confirmados pelo usuário; as demais decisões marcadas *Proposta* seguem as recomendações, sem objeção; depende da spec 0007 publicada)
+- Status: **implementada (2026-11-29)** (D4, D5, D6 com limite de **5 s**, D8 e D10 confirmados pelo usuário; health checks compartilhados conforme spec 0007)
 - ADRs relacionados: 0003, 0007, 0013 (o limitador é a spec 0008), 0014 (autenticação é a fase 2), 0018, 0019, 0020, 0021, 0022
 - Repositórios afetados: **Flashcard** (`Presentation`, `Presentation.Test`, raiz). A `LumiaFoundation` **não** é alterada por esta spec (consome o `Logger` 0.6.0 da spec 0002 e os health checks do pacote compartilhado `AspNetCore` da spec 0007).
 - Depende das specs 0001 (esqueleto, **inclusive o Passo 2B**: sem `Presentation.Client`), 0002 (Logger 0.6.0 **publicado**) e **0007** (health checks no pacote compartilhado `Lumia.Foundation.AspNetCore` da Foundation, com o `Web` apontando para ele, versões **publicadas**; decidido pelo usuário em 2026-11-27). **Não** depende da spec 0004 em tempo de execução (os testes usam uma API falsa), mas segue o mesmo desenho de logging e de pipeline.
@@ -34,7 +34,7 @@ Monta o host da `Presentation` do Flashcard: um **Blazor Web App** com **SSR est
 | D4 | Endereço da API na chave **`FlashcardApi:BaseAddress`** (variável de ambiente `FlashcardApi__BaseAddress`). Obrigatória, **sem valor padrão** em nenhum ambiente, validada na inicialização (`ValidateOnStart` com validador de opções, o mesmo mecanismo da spec 0005). Deve ser URI absoluta `http` ou `https`. O valor **não é segredo**, mas não vai para `appsettings` (assim não existe valor de reserva; ADR 0009) | **Proposta** (nome da chave; no Vault é `VaultApi:BaseAddress`) |
 | D5 | **Não** registrar `AddLumiaApiClient` nesta spec. Motivo (guia, seção 16): o método **não registra `ITokenStore`**, e o `BearerTokenHandler` o exige; o store por `sid` é o spike da fase 2. Registrar agora criaria um cliente que falha ao ser resolvido. A chave `FlashcardApi:BaseAddress` já é lida e validada aqui; o registro do cliente a reutiliza depois | **Proposta** |
 | D6 | **Liveness:** processo vivo, sem executar verificação. **Readiness:** verifica a API com um `HttpClient` **nomeado, sem autenticação**, chamando o endpoint de **readiness da API** (`health/ready`), com tempo limite de 5 segundos. Resposta só `Healthy` ou `Unhealthy`, texto puro | **Proposta** (alternativas na seção 3, item 1) |
-| D7 | A verificação da API é uma classe `IHealthCheck` própria da Presentation, registrada com a tag `LumiaHealthCheckTags.Ready`. `ConfigureHealthChecks()`, `MapLumiaHealthChecks()` e as constantes de caminho (`LumiaHealthCheckPaths`) vêm do pacote compartilhado **`Lumia.Foundation.AspNetCore`** (namespace `LumiaFoundation.AspNetCore.HealthChecks`, **spec 0007**; os nomes exatos são confirmados no Passo 0). A Presentation importa **só** esse namespace, nunca o do `AspNetCore.Api` | Decidida pelo usuário (2026-11-27): código compartilhado entre `Api` e `Web` no pacote `AspNetCore` |
+| D7 | A verificação da API é uma classe `IHealthCheck` própria da Presentation, registrada com a tag `LumiaHealthCheckTags.Ready`. **`ConfigureHealthChecks()` é método local da Presentation** (`Presentation/Extensions`), como no `Service`: não existe na Foundation. `MapLumiaHealthChecks()` (namespace `LumiaFoundation.AspNetCore.Commons.Extensions`) e as constantes `LumiaHealthCheckPaths` e `LumiaHealthCheckTags` (namespace `LumiaFoundation.AspNetCore.HealthChecks`) vêm do pacote compartilhado **`Lumia.Foundation.AspNetCore`** (**spec 0007**, fonte única: o `Api` e o `Web` dependem dele e **não** têm mais cópia). A Presentation **nunca** referencia o `AspNetCore.Api` | Decidida pelo usuário (2026-11-27): código compartilhado entre `Api` e `Web` no pacote `AspNetCore` |
 | D8 | Páginas globais: **`Home`** mínima (SSR, só confirma que o host funciona), **`Error`**, **`NotFound`** e **`Status`** (código genérico). As páginas de exemplo do template (`Counter`, `Weather` e semelhantes) são apagadas. O estado da página de status é **reexecutado** (`UseStatusCodePagesWithReExecute`), mantendo o código HTTP original | **Proposta** (seção 3, item 3) |
 | D9 | A tela de erro mostra o **`TraceId` da `Activity` da requisição** (e, se não houver `Activity`, o `TraceIdentifier` do `HttpContext`), por uma classe pequena e testável. Nunca mostra mensagem de exceção, pilha ou tipo | Decidida: ADR 0020 (desenho: proposta) |
 | D10 | `ActivitySource`, `ActivityListener` e a abertura de `Activity` em torno das chamadas à API **ficam no spike da fase 2**: dependem do ponto de integração com o `IApiConnection`, que ainda não existe. O item 2 em aberto do ADR 0020 continua aberto | **Proposta** |
@@ -48,14 +48,14 @@ Monta o host da `Presentation` do Flashcard: um **Blazor Web App** com **SSR est
    - **A (recomendada): chamar `health/ready` da API.** Prós: a Presentation só se declara pronta se a API **e o banco** respondem; é o que o ADR 0020 pede ("readiness que verifica se a API responde"). Contras: uma oscilação do banco deixa a Presentation não pronta por alguns segundos (no `compose` isso só marca o contêiner como `unhealthy`, não o reinicia).
    - **B: chamar `health/live` da API.** Prós: independe do banco. Contras: a Presentation aparece pronta mesmo sem banco, e toda tela falha.
    - **C: sem verificar a API.** Prós: simples. Contras: contraria o ADR 0020.
-   - Observação: o caminho de readiness da API vem da **constante do pacote compartilhado** (`LumiaHealthCheckPaths.Ready`, spec 0007), que espelha o valor do `Api`. Não há literal duplicado na Presentation.
+   - Observação: o caminho de readiness da API vem da **constante do pacote compartilhado** (`LumiaHealthCheckPaths.Ready`, spec 0007), **a mesma** que o `Service` usa (fonte única). Não há literal duplicado na Presentation.
 2. ~~Onde estão `MapLumiaHealthChecks` e a tag de readiness?~~ **Resolvido (2026-11-27):** não existiam no `Web`; o usuário decidiu colocá-los no pacote compartilhado `Lumia.Foundation.AspNetCore` (antes obsoleto e vazio). É a **spec 0007** (Foundation), que precisa estar **implementada e publicada** antes desta. As opções `MapHealthChecks` nativo e referência ao `Api` ficam descartadas.
 3. **Páginas de status (D8).** Opções:
    - **A (recomendada): `/status/{codigo}` genérica + `NotFound` própria.** 404 mostra "página não encontrada"; qualquer outro status sem corpo mostra "não foi possível concluir a solicitação (código N)". O código HTTP original é mantido.
    - **B: como o template do .NET 10 (`/not-found` para tudo).** Prós: zero código. Contras: um 403 ou 400 sem corpo mostraria "página não encontrada", o que engana.
 4. **Chave `FlashcardApi:BaseAddress` (D4).** Confirmar o nome. Em desenvolvimento, o valor vem do `environmentVariables` do perfil `http` do `launchSettings.json` (arquivo local de desenvolvimento, sem segredo), e no `compose` (spec 0009) vem do ambiente do serviço.
 5. **Registro do cliente da API fora desta spec (D5)** e **`ActivitySource` das ilhas fora desta spec (D10).** Confirmar o adiamento para o spike da fase 2.
-6. ~~Pacotes e versões (Passo 1).~~ **Decidido (2026-11-27):** `AspNetCore` e `Web` em 0.33.0 (`Api` fica em 0.32.1). A Presentation referencia **só o `Web` 0.33.0**, que traz o `AspNetCore` de forma transitiva e já fixa a versão mínima dele; **sem referência direta** ao `AspNetCore` (não há ganho).
+6. ~~Pacotes e versões (Passo 1).~~ **Decidido (2026-11-27):** `AspNetCore`, `Api` e `Web` em 0.33.0 (revisão de 2026-11-29: o `Api` também sobe, pela spec 0007). A Presentation referencia **só o `Web` 0.33.0**, que traz o `AspNetCore` de forma transitiva e já fixa a versão mínima dele; **sem referência direta** ao `AspNetCore` (não há ganho).
 
 ## 4. Verificações já feitas (não repetir)
 
@@ -64,7 +64,7 @@ Vindas do Guia de Integração atualizado (2026-11-27) e das specs anteriores:
 - `Lumia.Foundation.Logger` **0.6.0**: assembly **`LumiaFoundation.Logger`** (usado em `<extensions>`); `ILoggerManager` com `LogDebug`, `LogWarn`, `LogInfo`, `LogError` (não existe `LogWarning`); `ConfigureLoggerService()` registra só o `ILoggerManager`; o Vault carrega o config por `LoggerManager.LoadConfigurationFromFile(...)` e **não** chama `AddNLog()`, que o Flashcard chama (spec 0004, D2).
 - `AddLumiaApiClient(baseAddress, configureClient, configureAuthentication)`: **não** registra `ITokenStore`; `AddApiSignInService()` registra `SessionTokenStore` incondicionalmente (o store por `sid` o substitui na fase 2). Nada disso entra aqui.
 - `ApiUnauthorizedExceptionHandler` só vale para requisições HTTP; nas ilhas o circuito trata o 401 (fase 2).
-- No `Api`, `MapLumiaHealthChecks()` não aceita rotas configuráveis (a spec 0007 cria o equivalente no pacote compartilhado `AspNetCore`, com o mesmo contrato): `/health/live` (não executa verificações, texto `Healthy`) e `/health/ready` (só verificações com a tag `ready`, texto `Healthy` ou `Unhealthy`, 503 quando `Unhealthy`), anônimas.
+- `MapLumiaHealthChecks()` não aceita rotas configuráveis (a spec 0007 move o código do `Api` para o pacote compartilhado `AspNetCore`, com o mesmo contrato, e o `Api` deixa de tê-lo): `/health/live` (não executa verificações, texto `Healthy`) e `/health/ready` (só verificações com a tag `ready`, texto `Healthy` ou `Unhealthy`, 503 quando `Unhealthy`), anônimas.
 - `ErrorDetails` (`LumiaFoundation.Abstractions.ErrorModel`): `StatusCode`, `Message`, `ExceptionType`, serializado em PascalCase por `ToString()`. A Presentation o recebe como `ApiException`; o tradutor de erros é da fase 3.
 - O Vault tem `/Error` (Razor Page com `[IgnoreAntiforgeryToken]`, aceita GET e POST porque o middleware reexecuta a requisição original) e **não** tem páginas por status. O Flashcard acrescenta 404 e status (ADR 0018 item 6).
 - O `Program.cs` atual da Presentation do Flashcard ainda tem `UseHsts()` e `UseHttpsRedirection()` (guia, seção 18); a spec 0001 (Passo 2B) já manda remover o `Presentation.Client`.
@@ -107,7 +107,7 @@ Cada passo termina com build e testes verdes antes do seguinte.
 1. **Spec 0001 concluída?** Existe `Presentation.Client`? O `Presentation.csproj` ainda referencia o Client ou o pacote `Microsoft.AspNetCore.Components.WebAssembly.Server`? Se sim, **parar**: o Passo 2B da spec 0001 vem antes.
 2. **Estado atual da Presentation:** conteúdo de `Program.cs`, `appsettings*.json`, `Properties/launchSettings.json`, árvore de `Components/` (layout, rotas, páginas), `wwwroot/` e `Presentation.csproj` (pacotes e versões).
 3. **Logger 0.6.0** restaurável (a spec 0004 faz a mesma pergunta; a resposta vale para as duas).
-4. **Spec 0007 concluída e publicada?** O pacote `Lumia.Foundation.AspNetCore` na versão publicada traz `ConfigureHealthChecks()`, `MapLumiaHealthChecks()`, `LumiaHealthCheckPaths` e `LumiaHealthCheckTags` (namespace e nomes reais), e o `Lumia.Foundation.AspNetCore.Web` publicado depende dele? Se **não**, **parar**: a spec 0007 vem antes.
+4. **Spec 0007 concluída e publicada?** O pacote `Lumia.Foundation.AspNetCore` na versão publicada traz `MapLumiaHealthChecks()`, `LumiaHealthCheckPaths` e `LumiaHealthCheckTags` (namespaces `LumiaFoundation.AspNetCore.Commons.Extensions` e `LumiaFoundation.AspNetCore.HealthChecks`), e o `Lumia.Foundation.AspNetCore.Web` publicado depende dele? Se **não**, **parar**: a spec 0007 vem antes.
 5. **`IHttpClientFactory`** disponível na Presentation (vem de `Http.Client` ou do framework): `AddHttpClient("nome")` compila sem pacote novo? Se exigir pacote, **parar e perguntar** (restrição de dependências).
 6. **Template do .NET 10 gerado:** como o `Routes.razor` declara a página de não encontrado (parâmetro do `Router`); atributos da `Error.razor` (`ExcludeFromInteractiveRouting`, antiforgery); se `app.UseStatusCodePagesWithReExecute(...)` e `app.UseAntiforgery()` já estão no `Program.cs`; como o template mapeia os ativos estáticos.
 7. **Antiforgery na página de erro:** qual atributo ou configuração faz o endpoint de componente aceitar `POST` sem token (seção 5, item 3).
@@ -154,7 +154,7 @@ Em `Presentation/Configuracao/` (criar a pasta):
 1. `var configuration = builder.Configuration;`
 2. **Opções da API:** `AddApiOptions(configuration)` (Passo 2).
 3. **Logs:** igual à spec 0004, seção 3.1, item 4: carregar `ContentRootPath/nlog.config` com `LoggerManager.LoadConfigurationFromFile`; em `Development`, ajustar a **variável** `minLevel` para `Debug`; `ConfigureLoggerService()`; `ClearProviders()`; `SetMinimumLevel(LogLevel.Trace)`; `AddNLog()`, nessa ordem.
-4. **Saúde:** `ConfigureHealthChecks()` (do pacote `AspNetCore`, spec 0007) e o registro da verificação da API do Passo 4.
+4. **Saúde:** `ConfigureHealthChecks()` (método **local** da Presentation, em `Presentation/Extensions`, como o do `Service`; **não** é da Foundation) com o registro da verificação da API do Passo 4, usando `LumiaHealthCheckTags.Ready`.
 5. **Blazor:** `AddRazorComponents()` com `AddInteractiveServerComponents()`. **Sem** render mode global (D1).
 6. **Antiforgery:** `AddAntiforgery()` com os padrões (D13).
 
@@ -169,7 +169,7 @@ Em `Presentation/Configuracao/` (criar a pasta):
 5. `UseAntiforgery()`
 6. Ativos estáticos pelo mecanismo do template (`MapStaticAssets()`).
 7. `MapRazorComponents<App>()` com `AddInteractiveServerRenderMode()`.
-8. `MapLumiaHealthChecks()` (do pacote `AspNetCore`, spec 0007).
+8. `MapLumiaHealthChecks()` (do pacote `AspNetCore`, spec 0007; `using LumiaFoundation.AspNetCore.Commons.Extensions;`).
 
 **Não incluir:** `UseHsts`, `UseHttpsRedirection`, `UseForwardedHeaders`, `UseCors`, `UseSession`.
 

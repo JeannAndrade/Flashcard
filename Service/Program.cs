@@ -1,5 +1,5 @@
 using LumiaFoundation.AspNetCore.Api.Commons.Extensions;
-using LumiaFoundation.AspNetCore.Api.HealthChecks;
+using LumiaFoundation.AspNetCore.Commons.Extensions;
 using LumiaFoundation.EFRepository.Extensions;
 using LumiaFoundation.Logger.Extensions;
 using LumiaFoundation.Logger.LoggerService;
@@ -43,10 +43,6 @@ builder.Logging.AddNLog();
 
 #region Saúde
 builder.Services.ConfigureHealthChecks();
-builder.Services.AddHealthChecks()
-    .AddDbContextHealthCheck<FlashcardDbContext>(
-        name: "banco-dominio",
-        tags: [LumiaHealthCheckTags.Ready]);
 #endregion
 
 #region Controllers e validação

@@ -1,4 +1,4 @@
-using LumiaFoundation.AspNetCore.Api.HealthChecks;
+using LumiaFoundation.AspNetCore.HealthChecks;
 using LumiaFoundation.EFRepository.Extensions;
 using Persistence.Database;
 

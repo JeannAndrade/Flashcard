@@ -1,6 +1,27 @@
+using LumiaFoundation.AspNetCore.Commons.Extensions;
+using LumiaFoundation.Logger.Extensions;
+using LumiaFoundation.Logger.LoggerService;
+using NLog;
+using NLog.Extensions.Logging;
 using Presentation.Components;
+using Presentation.Configuracao;
+using Presentation.Saude;
 
 var builder = WebApplication.CreateBuilder(args);
+var configuration = builder.Configuration;
+
+builder.Services.AddApiOptions(configuration);
+LoggerManager.LoadConfigurationFromFile(Path.Combine(builder.Environment.ContentRootPath, "nlog.config"));
+if (builder.Environment.IsDevelopment() && LogManager.Configuration is not null)
+{
+    LogManager.Configuration.Variables["minLevel"] = "Debug";
+    LogManager.ReconfigExistingLoggers();
+}
+builder.Services.ConfigureLoggerService();
+builder.Logging.ClearProviders();
+builder.Logging.SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Trace);
+builder.Logging.AddNLog();
+builder.Services.AddSaudeDaPresentation();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -8,20 +29,18 @@ builder.Services.AddRazorComponents()
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
-}
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
+app.UseExceptionHandler("/Error", createScopeForErrors: true);
+app.UseStatusCodePagesWithReExecute("/status/{0}", createScopeForStatusCodePages: true);
+// Ponto reservado para o limite de taxa.
+// Pontos reservados para autenticação e associação do dono.
 
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+app.MapLumiaHealthChecks();
 
 app.Run();
+
+public partial class Program;

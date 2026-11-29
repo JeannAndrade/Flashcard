@@ -1,7 +1,7 @@
 # Especificação técnica: Host do `Service` (Flashcard)
 
 - Data: 2026-11-27
-- Status: implementada (2026-11-28); **revisada em 2026-11-28** após a implementação dos passos 2 a 8
+- Status: implementada (2026-11-28); **revisada em 2026-11-28** após a implementação dos passos 2 a 8; **atualizada em 2026-11-29** para os health checks únicos no pacote `AspNetCore` (spec 0007, Passo 8: o `Service` passa ao `Api` 0.33.0 e corrige o registro duplicado da verificação do banco)
 - ADRs relacionados: 0006, 0009, 0010, 0013 (infraestrutura é a spec seguinte), 0017, 0018, 0019, 0020, 0021
 - Repositórios afetados: **Flashcard** (`Service`, `Persistence`, `Test.Suporte`, `Service.Test`). A `LumiaFoundation` **não** é alterada (consome o `Logger` 0.6.0 da spec 0002).
 - Depende das specs 0001 (esqueleto), 0002 (Logger 0.6.0 **publicado**) e 0003 (`Test.Suporte` com PostgreSQL).
@@ -36,7 +36,7 @@ Monta o `Program.cs` do `Service` do Flashcard com os mesmos blocos do `Program.
 | D13 | `public partial class Program` no `Service` para a fábrica de testes (`WebApplicationFactory`) | ADR 0019; aprovada pelo usuário |
 | D14 | Fábrica da API (`FlashcardApiFactory`) fica no `Test.Suporte` (que passa a referenciar o `Service` e o pacote `Microsoft.AspNetCore.Mvc.Testing`, já aprovado) | ADR 0019, item 8 |
 | D15 | Autenticação, `UseAuthentication`/`UseAuthorization` e JWT **não** entram aqui (fase 2); o middleware do dono fica no ponto onde a autenticação entrará | ADR 0022 |
-| D16 | **Saúde do banco (registrada no `Service`, não no `Persistence`; correção de 2026-11-28):** `AddDbContextHealthCheck<FlashcardDbContext>(name: "banco-dominio", tags: [LumiaHealthCheckTags.Ready])` do `EFRepository` (tempo limite padrão de 5 s). `ConfigureHealthChecks()` e `MapLumiaHealthChecks()` do `AspNetCore.Api`, com as rotas fixas **`/health/live`** e **`/health/ready`** (constantes `LumiaHealthCheckPaths`; não configuráveis). A readiness prova a conexão, não as migrations | Guia de Integração, seção 15 |
+| D16 | **Saúde do banco (registrada no `Service`, não no `Persistence`; correção de 2026-11-28):** `AddDbContextHealthCheck<FlashcardDbContext>(name: "banco-dominio", tags: [LumiaHealthCheckTags.Ready])` do `EFRepository` (tempo limite padrão de 5 s). `ConfigureHealthChecks()` é **método local do `Service`** (`Service/Extensions/ServiceExtensions.cs`), e `MapLumiaHealthChecks()`, `LumiaHealthCheckPaths` e `LumiaHealthCheckTags` vêm do pacote **`AspNetCore`** (namespaces `LumiaFoundation.AspNetCore.HealthChecks` e `LumiaFoundation.AspNetCore.Commons.Extensions`, spec 0007; chegam ao `Service` de forma transitiva pelo `AspNetCore.Api` 0.33.0), com as rotas fixas **`/health/live`** e **`/health/ready`** (não configuráveis). A readiness prova a conexão, não as migrations | Guia de Integração, seção 15 |
 | D17 | **Risco aceito pelo usuário (2026-11-27):** em `Development`, o `DbConnectionHelper` da versão consultada **imprime a connection string inteira no console**. Não usar credenciais reais em `Development` e **não** registrar esse texto em log nosso. Se a Foundation corrigir o helper, remover esta nota | usuário |
 
 ## 3. Verificações já feitas (não repetir)
@@ -59,13 +59,13 @@ Pacotes da Foundation por projeto (informados pelo mantenedor em 2026-11-27):
 | `Application` | `Core` 0.13.1 | exceções, validadores, atributos de validação, paginação, serviços de tempo |
 | `Persistence` | `Auth` 0.3.1; `EFRepository` 0.14.1 | identidade; contexto, repositórios e extensões de EF |
 | `Presentation` | `AspNetCore.Web` 0.32.1; `Core` 0.13.1; `Logger` 0.5.1; `Http.Client` 0.5.2 | autenticação e sessão do cliente Web, serviços HTTP tipados, logging, validação, tempo |
-| `Service` | `AspNetCore.Api` 0.32.1 | controllers base, filtros, handlers de exceção, paginação, health checks |
+| `Service` | `AspNetCore.Api` 0.32.1 (**0.33.0** após a spec 0007, Passo 8; traz o `AspNetCore` com os health checks) | controllers base, filtros, handlers de exceção, paginação; health checks pelo `AspNetCore` |
 
 Os pacotes da Foundation já trazem, internamente, os pacotes de cada provedor (D9).
 
 Confirmado pelo Guia de Integração (2026-11-27): `AddExceptionHandlers()` registra `DomainExceptionHandler` e depois `UnhandledExceptionHandler` (404 / 422 / 422 / 500, `DbUpdateException` vira 500); `ErrorDetails` (`LumiaFoundation.Abstractions.ErrorModel`) tem `StatusCode`, `Message` e `ExceptionType` e é serializado em PascalCase por `ToString()`; `GetCurrentUserId()` lê `HttpContext.Items["UserId"]` (preenchido pelo `RetrieveUserIdFromTokenAttribute`, a partir da claim `NameIdentifier`) e lança `InvalidOperationException` se faltar; `MapOpenApiDevTools()` já restringe a `Development` quando chamado sem argumento; `AddValidationFilters()` só registra o filtro no DI; `AddServicesFromAssembly` registra a primeira interface `I` + nome da classe; `ConfigureOpenApi(string title, string version)`.
 
-**Ainda não verificado:** assinatura exata de `ConfigurePostgreSqlDatabase<T>` e do `DbConnectionHelper` (nomes das chaves aceitas, se aceita outro prefixo, se valida a ausência de chave), e o namespace de `LumiaHealthCheckTags`. O Passo 0 levanta.
+**Ainda não verificado:** assinatura exata de `ConfigurePostgreSqlDatabase<T>` e do `DbConnectionHelper` (nomes das chaves aceitas, se aceita outro prefixo, se valida a ausência de chave), e o namespace de `LumiaHealthCheckTags`. O Passo 0 levanta. *(Atualização 2026-11-29: `LumiaHealthCheckTags` e `MapLumiaHealthChecks` passam a ficar no pacote `AspNetCore`, spec 0007.)*
 
 ## 4. Atenção antes de começar
 
@@ -103,7 +103,7 @@ Cada passo termina com build e testes verdes antes do seguinte.
 **Não alterar nada.** Responder e anexar ao PR:
 
 1. **Logger 0.6.0** publicado e restaurável? (`dotnet restore` num projeto descartável com a referência.) Nome do **assembly** do Logger.
-2. Namespace e assinatura de `ConfigureHealthChecks()`, `MapLumiaHealthChecks()` (sem parâmetros de rota; `/health/live` e `/health/ready`), `AddDbContextHealthCheck<TContext>(name, failureStatus, tags, timeout)` e `LumiaHealthCheckTags.Ready`. Conferir se `MapLumiaHealthChecks()` devolve um construtor de convenções (para a isenção do limite de taxa da spec 0005).
+2. Namespace e assinatura de `MapLumiaHealthChecks()` (sem parâmetros de rota; `/health/live` e `/health/ready`), `AddDbContextHealthCheck<TContext>(name, failureStatus, tags, timeout)` e `LumiaHealthCheckTags.Ready`. *(Atualização 2026-11-29, conferida no código: `ConfigureHealthChecks()` **não** é da Foundation, é método local do host; `MapLumiaHealthChecks()` devolve `IEndpointRouteBuilder`, **sem** construtor de convenções, e não é preciso: não há limitador global, só políticas nomeadas por rota, spec 0005.)*
 3. Assinatura de `ConfigureOpenApi(string, string)`, `AddExceptionHandlers()`, `AddValidationFilters()`.
 4. Tipo `ErrorDetails` (namespace, campos e nomes serializados em JSON), usado nos testes.
 5. Como o `GetCurrentUserId` obtém o identificador do usuário (tipo de claim) e o que ele devolve se faltar a claim. O middleware do Passo 4 deve ler o dono **do mesmo jeito**.
@@ -117,7 +117,7 @@ Cada passo termina com build e testes verdes antes do seguinte.
 
 ## Passo 1: Pacotes e referências
 
-- **`Service/Service.csproj`:** acrescentar `PackageReference` de `Lumia.Foundation.Logger` na versão **0.6.0** (referência direta, para fixar o mínimo, mesmo que o pacote já venha transitivo). **Manter** o restante (`AspNetCore.Api` 0.32.1, `System.IdentityModel.Tokens.Jwt`, `InterceptorsNamespaces`, as duas `ProjectReference`).
+- **`Service/Service.csproj`:** acrescentar `PackageReference` de `Lumia.Foundation.Logger` na versão **0.6.0** (referência direta, para fixar o mínimo, mesmo que o pacote já venha transitivo). **Manter** o restante (`AspNetCore.Api` 0.32.1, que a spec 0007 passa para **0.33.0**; `System.IdentityModel.Tokens.Jwt`, `InterceptorsNamespaces`, as duas `ProjectReference`).
 - **`Persistence/Persistence.csproj`:** **nenhum pacote novo** (D9). Conferir que referencia `Lumia.Foundation.Auth` 0.3.1 e `Lumia.Foundation.EFRepository` 0.14.1 (as versões mínimas); o `Microsoft.EntityFrameworkCore.Design` entra na primeira migration, fase 2, e **não** aqui.
 - **`Test.Suporte/Test.Suporte.csproj`:** acrescentar `PackageReference` de `Microsoft.AspNetCore.Mvc.Testing` (versão `10.x`, compatível com o ASP.NET Core do projeto) e `ProjectReference` para `Service`. **Não** referenciar a `Presentation` (R12).
 - Conferir que o teste de arquitetura da spec 0001 continua verde.
@@ -136,7 +136,7 @@ Em `Persistence/`, nas pastas e namespaces dos projetos existentes:
   - as **chaves** são as de D12 (`FLASHCARD_DB_*`), numa **classe de constantes** (um lugar para alterar). Chave ausente, nula, vazia ou só espaços → falha na inicialização com `InvalidOperationException` em português que cita a **chave** e diz que ela é **variável de ambiente** (exemplo: "A variável de ambiente FLASHCARD_DB_HOST não foi configurada."). Se o `DbConnectionHelper` já fizer essa validação com mensagem clara, **reutilizá-la**; se a mensagem for técnica ou em inglês, validar **antes**, no `AddPersistence`. A mensagem **nunca** inclui o valor de nenhuma chave (principalmente a senha);
   - **não** loga a connection string nem parte dela e **não** acrescenta nenhuma saída de console própria (D17: o texto impresso pelo helper em `Development` é um risco aceito, não nosso);
   - **não** liga `EnableSensitiveDataLogging` nem `EnableDetailedErrors` (ADR 0020);
-  - **não** registra a verificação de saúde do banco: a tag de readiness (`LumiaHealthCheckTags.Ready`) vive no pacote `AspNetCore.Api`, que o `Persistence` **não** referencia (e não deve referenciar, D9). A verificação é registrada pelo **`Service`** (Passo 3, item 5), como o Vault faz em `Service/Extensions/ServiceExtensions.cs`. Sem constante local `"ready"` duplicada.
+  - **não** registra a verificação de saúde do banco: a tag de readiness (`LumiaHealthCheckTags.Ready`) vive no pacote `AspNetCore` (antes, no `AspNetCore.Api`), que o `Persistence` **não** referencia (e não deve referenciar, D9). A verificação é registrada pelo **`Service`** (Passo 3, item 5), como o Vault faz em `Service/Extensions/ServiceExtensions.cs`. Sem constante local `"ready"` duplicada.
 - **Não** registrar `RepositoryManager`, repositórios nem `SaveAsync` virtual: isso é fase 3.
 
 **Critério de pronto:** compila; os testes do Passo 6 (grupos de inicialização e de saúde) passam.
@@ -157,7 +157,7 @@ Usar as mesmas seções (`#region`) do `Program.cs` do Vault, com nomes em portu
    - em `Development`, ajustar a **variável** `minLevel` do NLog para `Debug` (Passo 3.3);
    - `ConfigureLoggerService()`;
    - `builder.Logging.ClearProviders()`; `builder.Logging.SetMinimumLevel(LogLevel.Trace)`; `builder.Logging.AddNLog()` — nessa ordem (seção 4, itens 1 e 2).
-5. **Saúde:** `ConfigureHealthChecks()` e, **no `Service`** (por exemplo, num método de extensão em `Service/Extensions`, chamado aqui), o registro da verificação do banco: `AddDbContextHealthCheck<FlashcardDbContext>` do `EFRepository`, com o nome `banco-dominio` e `tags: [LumiaHealthCheckTags.Ready]` (D16). O `FlashcardDbContext` e a extensão do `EFRepository` chegam ao `Service` pela referência ao `Persistence` (pacote transitivo). Se a extensão **não** estiver acessível a partir do `Service`, **parar e perguntar** (não adicionar pacote).
+5. **Saúde:** `ConfigureHealthChecks()` (método **local** do `Service`) e, **no `Service`** (por exemplo, num método de extensão em `Service/Extensions`, chamado aqui), o registro da verificação do banco: `AddDbContextHealthCheck<FlashcardDbContext>` do `EFRepository`, com o nome `banco-dominio` e `tags: [LumiaHealthCheckTags.Ready]` (D16), **registrada uma única vez** (dentro do `ConfigureHealthChecks()`; o `Program.cs` **não** repete o registro: ver o achado da spec 0007, seção 4). O `FlashcardDbContext` e a extensão do `EFRepository` chegam ao `Service` pela referência ao `Persistence` (pacote transitivo). Se a extensão **não** estiver acessível a partir do `Service`, **parar e perguntar** (não adicionar pacote).
 6. **Controllers:** `AddControllers()` e `AddValidationFilters()`.
 7. **Exceções:** `Configure<ApiBehaviorOptions>` com `SuppressModelStateInvalidFilter = true` e `AddExceptionHandlers()`.
 8. **OpenAPI:** `ConfigureOpenApi("Flashcard API", "v1")` e `AddOpenApi` com o transformador de documento (título "Flashcard API", versão "v1"), como no Vault.

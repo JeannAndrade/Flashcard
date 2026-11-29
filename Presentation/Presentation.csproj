@@ -5,6 +5,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>Flashcard-Presentation</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lumia.Foundation.AspNetCore.Web" Version="0.33.0" />
+    <PackageReference Include="Lumia.Foundation.Core" Version="0.13.1" />
+    <PackageReference Include="Lumia.Foundation.Http.Client" Version="0.5.2" />
+    <PackageReference Include="Lumia.Foundation.Logger" Version="0.6.0" />
+    <None Update="nlog.config" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>
