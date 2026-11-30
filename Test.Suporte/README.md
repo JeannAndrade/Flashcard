@@ -9,3 +9,15 @@ Projetos de teste que precisarem do banco devem declarar em seu próprio assembl
 O `FakeRepositoryManager` ainda não faz parte deste projeto.
 
 Com o Docker em execução, rode `dotnet test Persistence.Test`.
+
+## Pode depender de / Não pode depender de
+
+Pode depender dos componentes compartilhados necessários aos testes, incluindo `Service` e ferramentas de teste. Não pode depender de `Presentation`.
+
+## Como rodar os testes
+
+`dotnet test Persistence.Test` — exige Docker em execução.
+
+## ADRs relacionados
+
+[ADR 0019](../Docs/adr/0019-estrategia-de-testes.md), [ADR 0002](../Docs/adr/0002-estrutura-da-solution-e-nomes-dos-projetos.md).

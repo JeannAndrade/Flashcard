@@ -13,3 +13,15 @@ O host usa HTTP, sem HTTPS, HSTS ou cabeçalhos encaminhados. Os logs ficam em `
 As rotas `/health/live` e `/health/ready` vêm do pacote compartilhado da Foundation. A readiness consulta o `/health/ready` da API, com limite de cinco segundos.
 
 Esta fase contém somente a Home e as páginas globais de erro, não encontrado e status. Autenticação, limitador, ilhas e `ActivitySource` ficam para fases posteriores.
+
+## Pode depender de / Não pode depender de
+
+Pode depender somente de pacotes aprovados da Foundation e terceiros aprovados. Não pode depender de projetos internos, `EFRepository`, `Auth` ou projetos de teste.
+
+## Como rodar os testes
+
+`dotnet test Presentation.Test` — não exige Docker.
+
+## ADRs relacionados
+
+[ADR 0002](../Docs/adr/0002-estrutura-da-solution-e-nomes-dos-projetos.md), [ADR 0007](../Docs/adr/0007-front-blazor-web-app-com-ssr-e-ilhas-interativas.md), [ADR 0015](../Docs/adr/0015-renderizacao-e-sanitizacao-de-markdown.md).

@@ -47,6 +47,8 @@ Fatos que pesaram no desenho:
 
 ## Consequências
 
+- A camada de limite de taxa da API foi implementada parcialmente conforme a [spec 0005](../spec/0005-flashcard-limite-de-taxa-do-service.md), com teto global inicial de 50 requisições simultâneas e sem `Retry-After` quando esse teto rejeita a requisição. Os valores iniciais ainda serão calibrados com teste de carga.
+
 - O isolamento entre usuários (ADR 0008) é requisito de segurança, com testes obrigatórios.
 - Com cadastro aberto, registros indesejados continuam possíveis. O limite por IP e o interruptor reduzem o risco. Confirmação por e-mail não está prevista (exigiria envio de e-mail, fora do escopo).
 - Os contadores em memória reiniciam com o contêiner, e a v1 tem uma instância (ADR 0014). Escalar para várias instâncias multiplica o limite efetivo e exige limitador com armazenamento compartilhado ou um gateway, em novo ADR.

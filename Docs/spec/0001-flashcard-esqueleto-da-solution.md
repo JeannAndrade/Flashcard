@@ -1,7 +1,7 @@
 # Especificação técnica: Esqueleto da solution e teste de arquitetura (Flashcard)
 
 - Data: 2026-11-24
-- Status: aprovada para implementação (2026-11-24)
+- Status: implementada (2026-11-30)
 - ADRs relacionados: 0002, 0008, 0012, 0015, 0019, 0020, 0022 (fase 1)
 - Repositórios afetados: **Flashcard** (todos os projetos). A `LumiaFoundation` **não** é alterada nesta spec.
 
@@ -17,7 +17,7 @@ A solution `Flashcard` já foi criada e versionada. Esta spec garante que ela te
 ## 2. Decisões aprovadas
 
 | Item | Decisão | Origem |
-|---|---|---|
+| --- | --- | --- |
 | D1 | Projetos de produção: `Flashcard.Domain`, `Flashcard.Application`, `Flashcard.Persistence`, `Flashcard.Service` (host da API) e `Flashcard.Presentation` (Blazor Web App) | ADR 0002 |
 | D2 | Um projeto de teste por projeto de produção, com sufixo `.Test`, mais `Flashcard.Test.Suporte` (compartilhado, nunca referenciado por código de produção) | ADR 0002, 0019 |
 | D3 | Referências entre projetos de produção: Domain → nenhuma; Application → Domain; Persistence → Application e Domain; Service → Application e Persistence; Presentation → **nenhum** projeto interno | ADR 0002, 0012 |
@@ -31,7 +31,7 @@ A solution `Flashcard` já foi criada e versionada. Esta spec garante que ela te
 | D11 | Nenhuma dependência nova de terceiros além das já aprovadas (xUnit é a base de teste) | regras do projeto |
 | D14 | Layout de pastas como no Vault: a solution fica na raiz e cada projeto numa subpasta **no mesmo nível dela**, com o nome da camada sem o prefixo da solution (`Domain`, `Application`, `Persistence`, `Service`, `Presentation`) e o projeto de teste ao lado, com sufixo `.Test` (`Domain.Test`, ..., `Presentation.Test`). Sem pasta `src/` | usuário |
 | D16 | `Flashcard.Presentation` usa **somente interatividade Server** (circuito). O projeto `Presentation.Client` (WebAssembly) gerado pelo template é **removido**; não há projeto WebAssembly na solution | usuário (opção A, 2026-11-26), ADR 0007 e 0014 |
-| D15 | Specs numeradas em sequência própria do Flashcard (`docs/specs/NNNN-flashcard-<assunto>.md`) | usuário |
+| D15 | Specs numeradas em sequência própria do Flashcard (`Docs/spec/NNNN-flashcard-<assunto>.md`) | usuário |
 | D12 | `Flashcard.Presentation.Test` **não** referencia `Flashcard.Test.Suporte` (ver seção 4, item 4) | aprovada pelo usuário |
 | D13 | `Flashcard.Presentation` não referencia o pacote `Auth` da Foundation (D6), confirmado pelo usuário (o `Vault.Presentation` não a referencia) | aprovada pelo usuário |
 
@@ -56,7 +56,7 @@ A solution `Flashcard` já foi criada e versionada. Esta spec garante que ela te
 Cada passo termina com build e testes verdes antes do seguinte (exceto onde o critério diz outra coisa).
 
 | # | Passo | Onde |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Inventário do estado atual | Flashcard (sem alterações) |
 | 1 | Projetos de teste e `Flashcard.Test.Suporte` | Flashcard |
 | 2 | Motor das regras e testes sintéticos (devem passar) | `Flashcard.Service.Test` |
@@ -78,7 +78,7 @@ Cada passo termina com build e testes verdes antes do seguinte (exceto onde o cr
 - `PackageReference`s (nome e versão);
 - `FrameworkReference`s.
 
-Conferir também: extensão da solution (`.sln` ou `.slnx`), existência de `.editorconfig`, `Directory.Build.props` e `Directory.Packages.props`, e se a pasta `docs/adr` tem os ADRs 0001 a 0022 e o `README.md` com o índice.
+Conferir também: extensão da solution (`.sln` ou `.slnx`), existência de `.editorconfig`, `Directory.Build.props` e `Directory.Packages.props`, e se a pasta `Docs/adr` tem os ADRs 0001 a 0022 e o `README.md` com o índice.
 
 **Critério de pronto:** tabela anexada. Divergências em relação à seção 2 listadas, **sem corrigir ainda**.
 
@@ -89,7 +89,7 @@ Conferir também: extensão da solution (`.sln` ou `.slnx`), existência de `.ed
 Criar apenas os que faltam, seguindo o layout do D14: cada projeto de teste numa subpasta na raiz, ao lado da pasta do projeto de produção correspondente (`Domain.Test` ao lado de `Domain`, e assim por diante). O projeto compartilhado fica na pasta `Test.Suporte`. O **arquivo `.csproj` tem o mesmo nome da pasta**, como no Vault (confirmado pelo usuário): `Presentation/Presentation.csproj`, `Presentation.Test/Presentation.Test.csproj`, `Test.Suporte/Test.Suporte.csproj`. O nome do assembly e o namespace raiz continuam `Flashcard.<Camada>` (por exemplo `Flashcard.Presentation`), definidos por `AssemblyName` e `RootNamespace` **como nos projetos existentes** (conferir no inventário do Passo 0 e repetir o mesmo padrão). Os nomes `Flashcard.Domain.Test` etc. usados nesta spec são os nomes lógicos (assembly). Se o inventário divergir do esperado, **perguntar** antes de criar.
 
 | Projeto | Tipo | Referencia (projetos) |
-|---|---|---|
+| --- | --- | --- |
 | `Flashcard.Domain.Test` | xUnit | `Flashcard.Domain`, `Flashcard.Test.Suporte` |
 | `Flashcard.Application.Test` | xUnit | `Flashcard.Application`, `Flashcard.Domain`, `Flashcard.Test.Suporte` |
 | `Flashcard.Persistence.Test` | xUnit | `Flashcard.Persistence`, `Flashcard.Application`, `Flashcard.Domain`, `Flashcard.Test.Suporte` |
@@ -99,8 +99,8 @@ Criar apenas os que faltam, seguindo o layout do D14: cada projeto de teste numa
 
 Regras:
 
-- Pacotes dos projetos de teste: o conjunto-padrão de xUnit do Vault (`Microsoft.NET.Test.Sdk`, `xunit`, `xunit.runner.visualstudio`, e o `coverlet.collector` se o Vault o usar). **Usar as mesmas versões do Vault** e anotá-las no README do projeto. Não adicionar `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` nem `bunit` agora (entram nas specs que os usam).
-- `Flashcard.Test.Suporte` fica **vazio** (nenhuma classe). Ele é preenchido na spec da fixture do PostgreSQL.
+- Pacotes dos projetos de teste: o conjunto-padrão de xUnit do Vault (`Microsoft.NET.Test.Sdk`, `xunit`, `xunit.runner.visualstudio`, e o `coverlet.collector` se o Vault o usar). **Usar as mesmas versões do Vault** e anotá-las no README do projeto. Não adicionar `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` nem `bunit` agora (entram nas specs que os usam). Esta restrição vale **até a spec que usa o pacote**: o `Microsoft.AspNetCore.Mvc.Testing` entra no `Test.Suporte` pela spec 0003 e no `Presentation.Test` pela spec 0006 (ADR 0019); o `Testcontainers.PostgreSql` entra no `Test.Suporte` pela spec 0003.
+- `Flashcard.Test.Suporte` fica **vazio ao fim desta spec** (nenhuma classe). A spec 0003 o preenche (fixture do PostgreSQL, relógio fixo e fábrica da API).
 - Adicionar todos à solution.
 - Usar o mesmo `TargetFramework` dos projetos de produção.
 - Não criar o arquivo `UnitTest1.cs` do template (apagar).
@@ -142,7 +142,7 @@ Constantes nomeadas e únicas (um só lugar para alterar): `PrefixoFoundation`, 
 Regras (cada uma com código estável, para os testes citarem):
 
 | Código | Regra |
-|---|---|
+| --- | --- |
 | R1 | Existe um projeto de teste `<Nome>.Test` para cada projeto de produção, mais `Flashcard.Test.Suporte`, e existem os 5 projetos de produção |
 | R2 | `ProjectReference` de produção apenas conforme D3 (Domain: nenhuma; Application: Domain; Persistence: Application e Domain; Service: Application e Persistence; Presentation: nenhuma) |
 | R3 | Projeto de produção nunca referencia projeto `*.Test` nem `Flashcard.Test.Suporte` |
@@ -155,7 +155,7 @@ Regras (cada uma com código estável, para os testes citarem):
 | R10 | Projetos de teste não usam pacotes proibidos: `Moq`, `FluentAssertions`, `Respawn` e `Playwright`/`Microsoft.Playwright` (D8) |
 | R11 | Projetos de produção não usam pacotes de teste (`xunit*`, `Microsoft.NET.Test.Sdk`, `Testcontainers*`, `bunit*`, `Microsoft.AspNetCore.Mvc.Testing`) |
 | R12 | `Flashcard.Test.Suporte` não referencia `Flashcard.Presentation` |
-| R13 | A solution contém **exatamente** os 11 projetos esperados (5 de produção, 5 de teste e o Suporte). Qualquer outro `.csproj` (por exemplo, `Presentation.Client`) é violação, e a mensagem lista os projetos não previstos. *(Regra proposta junto com D16; aguarda confirmação do usuário. Pode ser removida sem afetar as demais.)* |
+| R13 | A solution contém **exatamente** os 11 projetos esperados (5 de produção, 5 de teste e o Suporte). Qualquer outro `.csproj` (por exemplo, `Presentation.Client`) é violação, e a mensagem lista os projetos não previstos. *(Regra proposta junto com D16 e **confirmada pelo usuário em 2026-11-26**.)* |
 
 > Os pacotes de terceiros da Presentation e os proibidos nos testes são comparados **sem diferenciar maiúsculas** e por **nome exato**, exceto os marcados com prefixo (`NLog.`, `xunit`, `Testcontainers`, `bunit`).
 
@@ -248,9 +248,9 @@ Um `README.md` na pasta de cada um dos 11 projetos (`Domain`, ..., `Presentation
 1. **Propósito** (uma ou duas frases; ver ADR 0002).
 2. **Pode depender de** e **não pode depender de** (copiar da seção 2, D3 a D6).
 3. **Como rodar os testes** (comando exato; para projetos de teste, informar se exige o Docker em execução. Por enquanto nenhum exige).
-4. **ADRs relacionados** (links relativos para `docs/adr`).
+4. **ADRs relacionados** (links relativos para `Docs/adr`).
 
-README da solution (raiz), se já existir, apenas **acrescentar** (não reescrever) as seções "Estrutura dos projetos" (tabela da seção 2, D1 a D3) e "Como rodar os testes" (`dotnet test` na raiz; observação de que, a partir das specs seguintes, os testes de Persistence e de integração do Service exigirão o Docker). Se não existir, criar com essas duas seções e um link para `docs/adr/README.md`.
+README da solution (raiz), se já existir, apenas **acrescentar** (não reescrever) as seções "Estrutura dos projetos" (tabela da seção 2, D1 a D3) e "Como rodar os testes" (`dotnet test` na raiz; observação de que, a partir das specs seguintes, os testes de Persistence e de integração do Service exigirão o Docker). Se não existir, criar com essas duas seções e um link para `Docs/adr/README.md`.
 
 **Critério de pronto:** 11 READMEs + README da raiz; links relativos conferidos (nenhum quebrado).
 
@@ -258,8 +258,8 @@ README da solution (raiz), se já existir, apenas **acrescentar** (não reescrev
 
 ## Passo 5: Fechamento
 
-- Conferir que `docs/adr/` contém 0001 a 0022 e o `README.md` com o índice até 0022 (a ordem de implementação é o ADR 0022). Se faltar, copiar dos arquivos entregues.
-- Criar `docs/specs/README.md` (se não existir) com a lista das specs e o link para esta (numeração sequencial própria do Flashcard, ver seção 8).
+- Conferir que `Docs/adr/` contém 0001 a 0022 e o `README.md` com o índice até 0022 (a ordem de implementação é o ADR 0022). Se faltar, copiar dos arquivos entregues.
+- Criar `Docs/spec/README.md` (se não existir) com a lista das specs e o link para esta (numeração sequencial própria do Flashcard, ver seção 8).
 - Mudar o **Status** desta spec para "implementada (data)".
 - Mensagens de commit em português, no estilo do Vault, uma por passo concluído (sugestão: `Esqueleto: projetos de teste e suporte`, `Esqueleto: motor das regras de dependência`, `Esqueleto: teste de arquitetura contra a solution`, `Esqueleto: READMEs por projeto`).
 
@@ -282,14 +282,14 @@ README da solution (raiz), se já existir, apenas **acrescentar** (não reescrev
 - **A lista de pacotes aprovados é uma constante.** Cada novo pacote de terceiro na Presentation exige ADR e atualização da constante (propositalmente: é o ponto de controle).
 - **Pacotes transitivos não são vistos.** O teste lê só as referências diretas. É suficiente para as regras do ADR 0002; análise de pacotes transitivos fica fora.
 - **Regras podem ficar desatualizadas** quando uma spec futura exigir referência nova (por exemplo, Service precisando do Domain). A mudança deve ser feita na constante **junto com um ADR**, e não por exceção local.
-- **`Flashcard.Test.Suporte` vazio** só ganha conteúdo nas próximas specs. Até lá, os projetos de teste o referenciam sem usá-lo.
+- **`Flashcard.Test.Suporte` vazio** só vale ao fim desta spec: o conteúdo veio na spec 0003. Até lá, os projetos de teste o referenciam sem usá-lo.
 
 ## 8. Fora de escopo (próximas specs da fase 1)
 
-Numeração sequencial própria das specs do Flashcard (`docs/specs/NNNN-flashcard-<assunto>.md`), independente da dos ADRs. Proposta de recorte:
+Numeração sequencial própria das specs do Flashcard (`Docs/spec/NNNN-flashcard-<assunto>.md`), independente da dos ADRs. Proposta de recorte:
 
 | Spec | Assunto |
-|---|---|
+| --- | --- |
 | 0001 | Esqueleto da solution e teste de arquitetura (esta) |
 | 0002 | Foundation: renderizador do `Logger` (`TraceId` e `OwnerId`), nova versão do pacote |
 | 0003 | `Flashcard.Test.Suporte`: fixture do PostgreSQL (Testcontainers), relógio fixo e fábrica da API |

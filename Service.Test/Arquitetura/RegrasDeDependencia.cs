@@ -39,6 +39,22 @@ public sealed class RegrasDeDependencia
             erros.Add($"[R1] Falta o projeto Flashcard.{nome}.");
         }
 
+        // R13: a solution não pode conter projetos fora do layout aprovado
+        var esperados = Producao
+            .Concat(Producao.Select(n => n + ".Test"))
+            .Append("Test.Suporte")
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var naoPrevistos = projetos
+            .Select(p => p.Nome)
+            .Where(nome => !esperados.Contains(Normalizar(nome)))
+            .OrderBy(nome => nome, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        if (naoPrevistos.Length > 0)
+        {
+            erros.Add($"[R13] A solution contém projetos não previstos: {string.Join(", ", naoPrevistos)}.");
+        }
+
         // R2: referências permitidas entre projetos de produção
         var permitidas = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {

@@ -212,4 +212,20 @@ public class RegrasDeDependenciaTests
             new RegrasDeDependencia().Validar(p),
             x => x.StartsWith("[R1]"));
     }
+
+    [Fact]
+    public void Validar_WhenHaProjetoNaoPrevisto_RetornaViolacaoR13()
+    {
+        var p = Valida();
+        p.Add(P("Presentation.Client", sdk: "Microsoft.NET.Sdk.BlazorWebAssembly"));
+        Tem("R13", p);
+    }
+
+    [Fact]
+    public void Validar_WhenPresentationReferenciaProjetoClient_RetornaViolacaoR2()
+    {
+        var p = Valida();
+        p[4] = P("Presentation", ["Presentation.Client"], sdk: "Microsoft.NET.Sdk.Web");
+        Tem("R2", p);
+    }
 }

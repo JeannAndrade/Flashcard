@@ -82,7 +82,7 @@ app.UseExceptionHandler(_ => { });
 // Ponto reservado para UseAuthentication na fase 2.
 app.UseDonoNoLog();
 
-// Ponto reservado para UseAuthorization e, depois, o limitador de taxa.
+// Ponto reservado para UseAuthorization (fase 2) e, depois, o limitador de taxa.
 app.UseRateLimiter();
 
 app.MapControllers();

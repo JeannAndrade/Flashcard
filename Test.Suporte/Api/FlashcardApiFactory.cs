@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Diagnostics;
+using System.Reflection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -15,13 +16,15 @@ public sealed class FlashcardApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString;
     private readonly IReadOnlyDictionary<string, string?>? _configuration;
+    private readonly Assembly? _applicationPart;
     private ActivityListener? _activityListener;
     private MemoryTarget? _memoryTarget;
 
-    public FlashcardApiFactory(string connectionString, IReadOnlyDictionary<string, string?>? configuration = null)
+    public FlashcardApiFactory(string connectionString, IReadOnlyDictionary<string, string?>? configuration = null, Assembly? applicationPart = null)
     {
         _connectionString = connectionString;
         _configuration = configuration;
+        _applicationPart = applicationPart;
     }
 
     public MemoryTarget? MemoryTarget => _memoryTarget;
@@ -56,7 +59,10 @@ public sealed class FlashcardApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddControllers().AddApplicationPart(typeof(FlashcardApiFactory).Assembly);
+            if (_applicationPart is not null)
+                services.AddControllers().AddApplicationPart(_applicationPart);
             services.AddTransient<IStartupFilter, CabecalhoDonoStartupFilter>();
+            services.AddSingleton<PortaoDeTeste>();
         });
 
         _activityListener = new ActivityListener

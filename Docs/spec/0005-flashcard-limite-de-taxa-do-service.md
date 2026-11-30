@@ -1,7 +1,7 @@
 # Especificação técnica: Limite de taxa do `Service` (Flashcard)
 
 - Data: 2026-11-27
-- Status: aprovada para implementação (2026-11-27)
+- Status: implementada parcialmente (2026-11-30)
 - ADRs relacionados: 0013 (itens 3, 4, 5, 7 e 8, parte da API), 0018 (mensagens em português), 0019, 0020, 0021
 - Repositórios afetados: **Flashcard** (`Service`, `Test.Suporte`, `Service.Test`). A `LumiaFoundation` **não** é alterada.
 - Depende da spec 0004 (host do `Service`, fábrica da API e middleware do dono).
@@ -20,7 +20,7 @@ O limite da **Presentation** (por IP: cadastro, login e refresh) é a spec 0007.
 ## 2. Decisões aprovadas
 
 | Item | Decisão | Origem |
-|---|---|---|
+| --- | --- | --- |
 | D1 | Limitador nativo do ASP.NET Core, sem dependência nova | ADR 0013, item 3 |
 | D2 | **Janela deslizante** nas políticas por dono; o teto global usa **limite de requisições simultâneas** | ADR 0013, item 3 |
 | D3 | Uso autenticado em geral: **120 por minuto por dono**. Upload de imagem: **20 por 10 minutos por dono** (política nomeada `upload`, aplicada ao endpoint na fase 7) | ADR 0013, item 5, aprovado em 2026-11-23 |
@@ -60,7 +60,7 @@ O limite da **Presentation** (por IP: cadastro, login e refresh) é a spec 0007.
 Cada passo termina com build e testes verdes antes do seguinte.
 
 | # | Passo | Projeto |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Inventário | (sem alterações) |
 | 1 | Leitura única do dono | `Service` |
 | 2 | Configuração dos limites e validação | `Service` |
@@ -121,7 +121,7 @@ Em `Service/Configuracao/` (ou a pasta de configuração que o `Service` já tiv
 **Valores padrão em `Service/appsettings.json`** (valores não são segredo):
 
 | Chave | Valor |
-|---|---|
+| --- | --- |
 | `LimiteDeTaxa:Api:Geral:Limite` | 120 |
 | `LimiteDeTaxa:Api:Geral:JanelaSegundos` | 60 |
 | `LimiteDeTaxa:Api:Upload:Limite` | 20 |
