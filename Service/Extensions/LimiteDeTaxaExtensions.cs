@@ -37,7 +37,7 @@ public static class LimiteDeTaxaExtensions
 
     private static PartitionedRateLimiter<HttpContext> CriarLimiteGeral(IConfiguration c) =>
         PartitionedRateLimiter.Create<HttpContext, string>(context =>
-            IsSaude(context) ? RateLimitPartition.GetNoLimiter("health") : LeitorDoDono.TentarObter(context.User, out var dono)
+            IsSaude(context) || IsUpload(context) ? RateLimitPartition.GetNoLimiter("isento") : LeitorDoDono.TentarObter(context.User, out var dono)
                 ? RateLimitPartition.Get(dono.ToString(), _ => CriarJanela(c.GetSection("LimiteDeTaxa:Api:Geral")))
                 : RateLimitPartition.GetNoLimiter("anonymous"));
 
@@ -50,6 +50,10 @@ public static class LimiteDeTaxaExtensions
         new SlidingWindowRateLimiter(new SlidingWindowRateLimiterOptions { PermitLimit = section.GetValue<int>("Limite"), Window = TimeSpan.FromSeconds(section.GetValue<int>("JanelaSegundos")), SegmentsPerWindow = LimiteDeTaxaOptions.SegmentosPorJanela, QueueLimit = 0, QueueProcessingOrder = QueueProcessingOrder.OldestFirst, AutoReplenishment = true });
 
     private static bool IsSaude(HttpContext context) => context.Request.Path.StartsWithSegments("/health");
+
+    private static bool IsUpload(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
+        == LimiteDeTaxaOptions.PoliticaUpload;
 
     private static async ValueTask Rejeitar(OnRejectedContext context, CancellationToken token)
     {

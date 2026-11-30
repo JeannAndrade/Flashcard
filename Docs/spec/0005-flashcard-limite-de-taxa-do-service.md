@@ -1,7 +1,7 @@
 # Especificação técnica: Limite de taxa do `Service` (Flashcard)
 
 - Data: 2026-11-27
-- Status: implementada parcialmente (2026-11-30)
+- Status: implementada (2026-11-30)
 - ADRs relacionados: 0013 (itens 3, 4, 5, 7 e 8, parte da API), 0018 (mensagens em português), 0019, 0020, 0021
 - Repositórios afetados: **Flashcard** (`Service`, `Test.Suporte`, `Service.Test`). A `LumiaFoundation` **não** é alterada.
 - Depende da spec 0004 (host do `Service`, fábrica da API e middleware do dono).

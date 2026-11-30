@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using NLog;
 using NLog.Targets;
 using Persistence.Configuration;
@@ -32,6 +33,17 @@ public sealed class FlashcardApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // O host mínimo lê a configuração durante a construção do WebApplication.
+        // UseSetting garante que as variáveis da fixture estejam disponíveis antes
+        // dos provedores adicionados pelo ConfigureAppConfiguration.
+        builder.UseSetting(VariaveisDoBanco.Host, Obter(_connectionString, "Host"));
+        builder.UseSetting(VariaveisDoBanco.Porta, Obter(_connectionString, "Port"));
+        builder.UseSetting(VariaveisDoBanco.Usuario, Obter(_connectionString, "Username"));
+        builder.UseSetting(VariaveisDoBanco.Senha, Obter(_connectionString, "Password"));
+        builder.UseSetting(VariaveisDoBanco.Banco, Obter(_connectionString, "Database"));
+        builder.UseSetting("DBMAJORVERSION", "17");
+        builder.UseSetting("DBMINORVERSION", "0");
+        builder.UseSetting("DBBUILDVERSION", "0");
         builder.ConfigureAppConfiguration((_, config) =>
         {
             var valores = new Dictionary<string, string?>
@@ -73,12 +85,21 @@ public sealed class FlashcardApiFactory : WebApplicationFactory<Program>
         };
         ActivitySource.AddActivityListener(_activityListener);
 
+    }
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var host = base.CreateHost(builder);
         var configuration = LogManager.Configuration ?? new NLog.Config.LoggingConfiguration();
-        _memoryTarget = new MemoryTarget("memoria") { Layout = "${json-encode:${message}}" };
+        _memoryTarget = new MemoryTarget("memoria")
+        {
+            Layout = "${level}|${lumia-traceid}|${lumia-ownerid}|${message}"
+        };
         configuration.AddTarget(_memoryTarget);
         configuration.AddRuleForAllLevels(_memoryTarget);
         LogManager.Configuration = configuration;
         LogManager.ReconfigExistingLoggers();
+        return host;
     }
 
     protected override void Dispose(bool disposing)

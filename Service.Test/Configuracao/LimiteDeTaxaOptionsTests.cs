@@ -13,9 +13,13 @@ public sealed class LimiteDeTaxaOptionsTests
     [InlineData("Geral:Limite", 0)]
     [InlineData("Geral:Limite", -1)]
     [InlineData("Geral:JanelaSegundos", 0)]
+    [InlineData("Geral:JanelaSegundos", -1)]
+    [InlineData("Upload:Limite", -1)]
     [InlineData("Upload:Limite", 0)]
     [InlineData("Upload:JanelaSegundos", 0)]
+    [InlineData("Upload:JanelaSegundos", -1)]
     [InlineData("TetoGlobal:Simultaneas", 0)]
+    [InlineData("TetoGlobal:Simultaneas", -1)]
     public void Validate_WhenValorNaoPositivo_FalhaCitandoAChave(string chave, int valor)
     {
         var opcoes = Validos();
