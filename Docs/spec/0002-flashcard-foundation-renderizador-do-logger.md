@@ -1,7 +1,7 @@
 # Especificação técnica: Renderizadores de `TraceId` e `OwnerId` no Logger (LumiaFoundation)
 
 - Data: 2026-11-26
-- Status: aprovada para implementação (2026-11-26)
+- Status: implementada (2026-11-30)
 - ADR relacionado: 0020 (observabilidade; itens "renderizador no Logger" e "tag `OwnerId` na `Activity`")
 - Repositórios afetados: **LumiaFoundation** (`Logger`). O Flashcard **não** é alterado nesta spec; ele consome a nova versão na spec 0004 (host do `Service`) e na 0005 (host da `Presentation`).
 

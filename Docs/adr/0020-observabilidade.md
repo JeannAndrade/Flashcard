@@ -40,7 +40,7 @@ O projeto exige NLog com log estruturado e health checks. Os ADRs anteriores já
 ## Consequências
 
 - Um único `TraceId` liga a tela de erro, o log da Presentation e o log da API, sem mudar o contrato da Foundation.
-- Uma mudança aditiva no `Lumia.Foundation.Logger`, que precisa ser publicada antes da implementação dos hosts. O guia de uso deve registrar o renderizador.
+- Uma mudança aditiva no `Lumia.Foundation.Logger`, que precisa ser publicada antes da implementação dos hosts. O guia de uso registra o renderizador (passo 3, logging).
 - Log em dois destinos exige volume no `compose` para reter os arquivos, e o console depende da rotação de log do Docker (a configurar no `compose`).
 - Registrar o IP em eventos de segurança é uma escolha consciente: ajuda a analisar abuso (ADR 0013) ao custo de guardar dado pessoal por um período curto.
 - Se a ilha não tiver `Activity` no circuito, o item 1 não basta. O spike decide se a `ActivitySource` própria resolve ou se é preciso um cabeçalho próprio (alternativa abaixo).
@@ -52,6 +52,7 @@ O projeto exige NLog com log estruturado e health checks. Os ADRs anteriores já
 1. Confirmado no host: placeholders nomeados são encaminhados pelo `ILogger` ao JSON por `includeEventProperties`.
 2. Se existe `Activity` nas ações das ilhas (spike do ADR 0014).
 3. Confirmado no host: `ClearProviders()` antes de `AddNLog()` evita a duplicação entre o provedor padrão e o NLog.
+4. Confirmado na Foundation (spec 0002, `Lumia.Foundation.Logger` 0.6.0): o renderizador existe e funciona pela declaração `<extensions>` no `nlog.config` (assembly `LumiaFoundation.Logger`), com os nomes `${lumia-traceid}` e `${lumia-ownerid}` e a tag `lumia.owner_id` na `Activity` (decisões D6, D7 e D8 da spec 0002). A contingência `NLog.DiagnosticSource` não foi necessária.
 
 **Confirmados no código em 2026-11-23:** o `DomainExceptionHandler` registra as exceções de domínio (4xx com `LogWarn`, 5xx com `LogError` e a exceção, com testes para os dois caminhos); o `Http.Client` não registra falhas de chamada; o `ILoggerManager` não tem escopo nem propriedades nomeadas próprias; o `ConfigureLoggerService()` registra só `ILoggerManager` (sem `AddNLog()`); o `MapLumiaHealthChecks` já devolve só `Healthy` ou `Unhealthy` em texto puro, com testes.
 
