@@ -100,7 +100,7 @@ Criar apenas os que faltam, seguindo o layout do D14: cada projeto de teste numa
 Regras:
 
 - Pacotes dos projetos de teste: o conjunto-padrão de xUnit do Vault (`Microsoft.NET.Test.Sdk`, `xunit`, `xunit.runner.visualstudio`, e o `coverlet.collector` se o Vault o usar). **Usar as mesmas versões do Vault** e anotá-las no README do projeto. Não adicionar `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` nem `bunit` agora (entram nas specs que os usam). Esta restrição vale **até a spec que usa o pacote**: o `Microsoft.AspNetCore.Mvc.Testing` entra no `Test.Suporte` pela spec 0003 e no `Presentation.Test` pela spec 0006 (ADR 0019); o `Testcontainers.PostgreSql` entra no `Test.Suporte` pela spec 0003.
-- `Flashcard.Test.Suporte` fica **vazio ao fim desta spec** (nenhuma classe). A spec 0003 o preenche (fixture do PostgreSQL, relógio fixo e fábrica da API).
+- `Flashcard.Test.Suporte` fica **vazio ao fim desta spec** (nenhuma classe). A spec 0003 o preenche (fixture do PostgreSQL e relógio fixo; a fábrica da API chega com a spec 0004).
 - Adicionar todos à solution.
 - Usar o mesmo `TargetFramework` dos projetos de produção.
 - Não criar o arquivo `UnitTest1.cs` do template (apagar).
@@ -292,7 +292,7 @@ Numeração sequencial própria das specs do Flashcard (`Docs/spec/NNNN-flashcar
 | --- | --- |
 | 0001 | Esqueleto da solution e teste de arquitetura (esta) |
 | 0002 | Foundation: renderizador do `Logger` (`TraceId` e `OwnerId`), nova versão do pacote |
-| 0003 | `Flashcard.Test.Suporte`: fixture do PostgreSQL (Testcontainers), relógio fixo e fábrica da API |
+| 0003 | `Flashcard.Test.Suporte`: fixture do PostgreSQL (Testcontainers), relógio fixo (a fábrica da API vem na spec 0004) |
 | 0004 | Host do `Service`: NLog (`AddNLog()`), tratadores de exceção, health checks, limitador de taxa, configuração validada |
 | 0005 | Host da `Presentation`: NLog, `/Error` e 404, health check mínimo, limitador, interruptor de cadastro |
 | 0006 | `docker compose`: banco, service e presentation, com healthcheck e `depends_on` |

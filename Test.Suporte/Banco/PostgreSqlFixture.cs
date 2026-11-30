@@ -8,6 +8,7 @@ namespace Test.Suporte.Banco;
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {
     private PostgreSqlContainer? _container;
+    private readonly string _senha = Guid.NewGuid().ToString("N");
 
     public string ConnectionString => _container?.GetConnectionString()
         ?? throw new InvalidOperationException("A fixture do PostgreSQL ainda não foi iniciada.");
@@ -15,6 +16,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _container = new PostgreSqlBuilder(ImagemDoBanco.Completa)
+            .WithPassword(_senha)
             .Build();
 
         try

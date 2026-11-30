@@ -1,10 +1,11 @@
 # Especificação técnica: `Test.Suporte` com PostgreSQL em contêiner (Flashcard)
 
 - Data: 2026-11-26
-- Status: aprovada para implementação (2026-11-26)
+- Status: implementada (2026-11-30)
 - ADRs relacionados: 0006, 0019 (itens 2, 3 e 8), 0022 (fase 1)
 - Repositórios afetados: **Flashcard** (`Test.Suporte`, `Persistence.Test`, `Application.Test`). A `LumiaFoundation` **não** é alterada.
 - Depende da spec 0001 (os projetos de teste e o `Test.Suporte` já existem, vazios).
+- Nota de fronteira: os critérios desta spec valem **no momento da sua entrega**. A referência do `Test.Suporte` ao `Service`, o pacote `Microsoft.AspNetCore.Mvc.Testing` e a `FlashcardApiFactory` entram depois, pelas specs 0004 e 0005 (ADR 0019, item 8), e não contam como violação desta spec.
 
 > Este documento é uma especificação para outro dev implementar. Não contém código de implementação: descreve o que fazer em cada classe, a ordem, os testes e a documentação.
 > Todo código, comentário, commit e documentação em português. Nomes de tipos e membros seguem o padrão do repositório.
