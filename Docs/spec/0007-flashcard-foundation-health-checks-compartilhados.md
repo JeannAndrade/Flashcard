@@ -1,7 +1,7 @@
 # Especificação técnica: Health checks únicos no pacote `AspNetCore` (LumiaFoundation)
 
 - Data: 2026-11-27; **revisada em 2026-11-29** (código da Foundation, do Vault e do Flashcard conferido; desenho de fonte única)
-- Status: **aprovada para implementação (2026-11-29)** (todas as decisões D1 a D10 confirmadas pelo usuário)
+- Status: **implementada (2026-12-01)**
 - ADRs relacionados: 0020 (item 5, health checks), 0013 (limite de taxa), 0021; na Foundation, o ADR 0002 (**novo**, Passo 6) revê os itens 2 e 6 do ADR 0001
 - Repositórios afetados: **LumiaFoundation** (`AspNetCore`, `AspNetCore.Api`, `AspNetCore.Web`), **Flashcard** (`Service`, no Passo 8) e **Vault** (`Service`; instruções em `Docs/Specs/0022-vault-health-checks-compartilhados.md`, no repositório do Vault)
 - Necessária para a spec 0006: a Presentation referencia `AspNetCore.Web`, e o `MapLumiaHealthChecks` hoje só existe em `AspNetCore.Api`.
