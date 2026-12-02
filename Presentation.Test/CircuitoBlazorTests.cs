@@ -4,6 +4,7 @@ using Presentation.Test.Suporte;
 
 namespace Presentation.Test;
 
+[Collection("Log")]
 public sealed class CircuitoBlazorTests
 {
     [Fact]

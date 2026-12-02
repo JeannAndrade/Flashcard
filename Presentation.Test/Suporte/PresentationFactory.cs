@@ -15,20 +15,22 @@ public sealed class PresentationFactory : WebApplicationFactory<Program>
 {
     private readonly string? _baseAddress;
     private readonly TimeSpan? _healthCheckTimeout;
+    private readonly string _environment;
     private ActivityListener? _activityListener;
     private MemoryTarget? _memoryTarget;
 
-    public PresentationFactory(string? baseAddress = "http://api.teste", TimeSpan? healthCheckTimeout = null)
+    public PresentationFactory(string? baseAddress = "http://api.teste", TimeSpan? healthCheckTimeout = null, string environment = "Testing")
     {
         _baseAddress = baseAddress;
         _healthCheckTimeout = healthCheckTimeout;
+        _environment = environment;
     }
     public ApiFalsa Api { get; } = new();
     public MemoryTarget? MemoryTarget => _memoryTarget;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(_environment);
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             configuration.Sources.Clear();
@@ -62,9 +64,10 @@ public sealed class PresentationFactory : WebApplicationFactory<Program>
     {
         var host = base.CreateHost(builder);
         var configuration = LogManager.Configuration ?? new NLog.Config.LoggingConfiguration();
-        _memoryTarget = new MemoryTarget("memoria-presentation") { Layout = "${level}|${lumia-traceid}|${message}" };
+        _memoryTarget = new MemoryTarget("memoria-presentation") { Layout = "${level}|${lumia-traceid}|${lumia-ownerid}|${message}" };
         configuration.AddTarget(_memoryTarget);
-        configuration.AddRuleForAllLevels(_memoryTarget);
+        var nivelMinimo = _environment == "Development" ? NLog.LogLevel.Debug : NLog.LogLevel.Info;
+        configuration.AddRule(nivelMinimo, NLog.LogLevel.Fatal, _memoryTarget);
         LogManager.Configuration = configuration;
         LogManager.ReconfigExistingLoggers();
         return host;

@@ -16,6 +16,15 @@ public sealed class ApiOptionsTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("/api")]
+    [InlineData("ftp://api.teste")]
+    public void Validar_WhenValorNaoEhUrlHttp_Falha(string endereco)
+    {
+        Assert.False(new ApiOptionsValidador().Validate(null, new ApiOptions { BaseAddress = endereco }).Succeeded);
+    }
+
+    [Theory]
     [InlineData("http://api.teste")]
     [InlineData("https://api.teste")]
     public void Validar_WhenUrlHttpOuHttps_EhValida(string endereco)

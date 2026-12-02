@@ -3,6 +3,7 @@ using Presentation.Test.Suporte;
 
 namespace Presentation.Test.Saude;
 
+[Collection("Log")]
 public sealed class TimeoutTests
 {
     [Fact]

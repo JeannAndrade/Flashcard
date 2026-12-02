@@ -2,6 +2,7 @@ using LumiaFoundation.Logger.LoggerService;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using LumiaFoundation.Logger.Contracts;
@@ -12,6 +13,17 @@ public sealed class RotasDeTesteStartupFilter : IStartupFilter
 {
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
+        app.Use(async (context, nextMiddleware) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/teste"))
+            {
+                context.SetEndpoint(new Endpoint(
+                    requestDelegate: null,
+                    metadata: new EndpointMetadataCollection(new AntiforgeryMetadata(false)),
+                    displayName: "Rota de teste sem antiforgery"));
+            }
+            await nextMiddleware();
+        });
         next(app);
         app.Use(async (context, nextMiddleware) =>
         {
@@ -43,4 +55,6 @@ public sealed class RotasDeTesteStartupFilter : IStartupFilter
             }
         });
     };
+
+    private sealed record AntiforgeryMetadata(bool RequiresValidation) : IAntiforgeryMetadata;
 }

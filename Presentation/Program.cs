@@ -22,15 +22,26 @@ builder.Logging.ClearProviders();
 builder.Logging.SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Trace);
 builder.Logging.AddNLog();
 builder.Services.AddSaudeDaPresentation();
+builder.Services.ConfigureHealthChecks();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddAntiforgery();
 
 var app = builder.Build();
 
 app.UseExceptionHandler("/Error", createScopeForErrors: true);
 app.UseStatusCodePagesWithReExecute("/status/{0}", createScopeForStatusCodePages: true);
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.Remove("Content-Security-Policy");
+        return Task.CompletedTask;
+    });
+    await next();
+});
 // Ponto reservado para o limite de taxa.
 // Pontos reservados para autenticação e associação do dono.
 
@@ -38,7 +49,8 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+    .AddInteractiveServerRenderMode()
+    .DisableAntiforgery();
 app.MapLumiaHealthChecks();
 
 app.Run();

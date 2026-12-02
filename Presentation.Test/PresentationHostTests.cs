@@ -5,6 +5,7 @@ using Presentation.Test.Suporte;
 
 namespace Presentation.Test;
 
+[Collection("Log")]
 public sealed class PresentationHostTests
 {
     [Fact]
@@ -81,6 +82,22 @@ public sealed class PresentationHostTests
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.DoesNotContain("segredo-interno", body);
         Assert.DoesNotContain("InvalidOperationException", body);
+        Assert.DoesNotContain(" at ", body);
+    }
+
+    [Fact]
+    public async Task Post_WhenExcecaoNaoTratada_Retorna500ComPaginaDeErro()
+    {
+        using var factory = new PresentationFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsync("/teste/excecao", new StringContent("corpo"));
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Contains("Ocorreu um erro", body);
+        Assert.DoesNotContain("segredo-interno", body);
+        Assert.DoesNotContain("antiforgery", body, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

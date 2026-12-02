@@ -1,11 +1,10 @@
 @page "/status/{Codigo:int}"
 @attribute [Microsoft.AspNetCore.Components.ExcludeFromInteractiveRouting]
 
-<PageTitle>Status</PageTitle>
+<PageTitle>Status da solicitação</PageTitle>
 @if (Codigo == 404)
 {
-    <h1>Página não encontrada.</h1>
-    <a href="/">Voltar para a página inicial</a>
+    <ConteudoNaoEncontrado />
 }
 else
 {
