@@ -1,0 +1,42 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../Lumia.Foundation"
+		}
+	],
+	"settings": {
+		"workbench.colorCustomizations": {
+			"activityBar.activeBackground": "#c865a4",
+			"activityBar.activeBorder": "#15202b",
+			"activityBar.background": "#c865a4",
+			"activityBar.foreground": "#15202b",
+			"activityBar.inactiveForeground": "#15202b99",
+			"activityBarBadge.background": "#accd72",
+			"activityBarBadge.foreground": "#15202b",
+			"activityBarTop.activeBackground": "#c865a4",
+			"activityBarTop.activeBorder": "#15202b",
+			"activityBarTop.background": "#c865a4",
+			"activityBarTop.foreground": "#15202b",
+			"activityBarTop.inactiveForeground": "#15202b99",
+			"commandCenter.border": "#e7e7e799",
+			"commandCenter.foreground": "#e7e7e7",
+			"sash.hoverBorder": "#c865a4",
+			"statusBar.background": "#b8428d",
+			"statusBar.debuggingBackground": "#b8428d",
+			"statusBar.debuggingForeground": "#e7e7e7",
+			"statusBar.foreground": "#e7e7e7",
+			"statusBar.inactiveBackground": "#b8428d",
+			"statusBarItem.hoverBackground": "#c865a4",
+			"statusBarItem.remoteBackground": "#364619",
+			"statusBarItem.remoteForeground": "#e7e7e7",
+			"titleBar.activeBackground": "#b8428d",
+			"titleBar.activeForeground": "#e7e7e7",
+			"titleBar.inactiveBackground": "#b8428d99",
+			"titleBar.inactiveForeground": "#e7e7e799"
+		},
+		"peacock.remoteColor": "#b8428d"
+	}
+}
